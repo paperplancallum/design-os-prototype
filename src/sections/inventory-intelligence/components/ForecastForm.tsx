@@ -23,13 +23,26 @@ export function ForecastForm({
   onSubmit,
   onCancel,
 }: ForecastFormProps) {
+  // Convert number[] seasonal multipliers to SeasonalMultiplier[] for form editing
+  const initialSeasonalMultipliers = (): SeasonalMultiplier[] => {
+    if (!forecast?.seasonalMultipliers) return []
+    // If already SeasonalMultiplier[] format, use as-is
+    if (forecast.seasonalMultipliers.length > 0 && typeof forecast.seasonalMultipliers[0] === 'object') {
+      return forecast.seasonalMultipliers as unknown as SeasonalMultiplier[]
+    }
+    // Convert number[] (12 values) to SeasonalMultiplier[] (only non-1.0 values)
+    return (forecast.seasonalMultipliers as number[])
+      .map((multiplier, index) => ({ month: index + 1, multiplier }))
+      .filter(sm => sm.multiplier !== 1.0)
+  }
+
   const [formData, setFormData] = useState<ForecastFormData>({
     productId: forecast?.productId || '',
     locationId: forecast?.locationId || '',
     dailyRate: forecast?.dailyRate || 0,
     source: forecast?.source || 'manual',
     confidence: forecast?.confidence || 'medium',
-    seasonalMultipliers: forecast?.seasonalMultipliers || [],
+    seasonalMultipliers: initialSeasonalMultipliers(),
     notes: forecast?.notes || '',
   })
 

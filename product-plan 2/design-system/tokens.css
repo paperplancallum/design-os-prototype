@@ -1,0 +1,22 @@
+/* Design Tokens for InventoryOps */
+
+:root {
+  /* Colors - Using Tailwind's built-in palette */
+  --color-primary: theme('colors.indigo');
+  --color-secondary: theme('colors.amber');
+  --color-neutral: theme('colors.slate');
+
+  /* Typography */
+  --font-heading: 'Inter', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+}
+
+/*
+  Note: These tokens reference Tailwind's color system.
+  In your Tailwind classes, use:
+
+  Primary: indigo-50 through indigo-950
+  Secondary: amber-50 through amber-950
+  Neutral: slate-50 through slate-950
+*/

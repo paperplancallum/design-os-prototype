@@ -19,15 +19,9 @@ const PaperClipIcon = ({ className = "w-4 h-4" }: { className?: string }) => (
   </svg>
 )
 
-const NoteIcon = ({ className = "w-4 h-4" }: { className?: string }) => (
+const CheckIcon = ({ className = "w-4 h-4" }: { className?: string }) => (
   <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-  </svg>
-)
-
-const TruckIcon = ({ className = "w-4 h-4" }: { className?: string }) => (
-  <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" />
+    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
   </svg>
 )
 
@@ -70,29 +64,20 @@ export function InboxRow({
   onToggleExpand,
   onViewPO,
   onViewTransfer,
+  onClear,
 }: InboxRowProps) {
-  const isOutbound = message.direction === 'outbound'
-  const isNote = message.direction === 'note'
   const hasAttachments = message.attachments && message.attachments.length > 0
 
-  // Row background based on type and read status
-  const rowBgClass = isNote
-    ? 'bg-amber-50 dark:bg-amber-900/20 hover:bg-amber-100 dark:hover:bg-amber-900/30'
-    : message.isRead
+  // Row background based on read status
+  const rowBgClass = message.isRead
     ? 'bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/50'
     : 'bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/30'
 
   // Determine source display (PO number or Agent name)
   const isPurchaseOrder = message.sourceType === 'purchase-order'
-  const sourceLabel = isPurchaseOrder ? message.poNumber : message.agentName
-  const sourceTarget = isPurchaseOrder ? message.supplierName : message.agentName
 
-  // Sender display
-  const senderDisplay = isNote
-    ? 'Internal Note'
-    : isOutbound
-    ? `You to ${sourceTarget?.split(' ')[0] || 'Unknown'}`
-    : message.senderName
+  // Sender display - inbox only shows inbound messages
+  const senderDisplay = message.senderName
 
   // Text weight based on read status
   const textWeight = message.isRead ? 'font-normal' : 'font-semibold'
@@ -115,9 +100,7 @@ export function InboxRow({
 
         {/* Read indicator */}
         <div className="mt-1.5 flex-shrink-0">
-          {isNote ? (
-            <NoteIcon className="w-3.5 h-3.5 text-amber-500" />
-          ) : message.isRead ? (
+          {message.isRead ? (
             <span className="block w-2 h-2 rounded-full border-2 border-slate-300 dark:border-slate-500" />
           ) : (
             <span className="block w-2 h-2 rounded-full bg-blue-500" />
@@ -127,7 +110,7 @@ export function InboxRow({
         {/* Content */}
         <div className="flex-1 min-w-0">
           <div className="flex items-baseline gap-2">
-            <span className={`text-sm ${textWeight} ${isNote ? 'text-amber-700 dark:text-amber-300' : 'text-slate-900 dark:text-white'}`}>
+            <span className={`text-sm ${textWeight} text-slate-900 dark:text-white`}>
               {senderDisplay}
             </span>
             {isPurchaseOrder ? (
@@ -157,7 +140,7 @@ export function InboxRow({
               </>
             )}
           </div>
-          <p className={`text-sm ${textWeight} ${isNote ? 'text-amber-600 dark:text-amber-400' : 'text-slate-600 dark:text-slate-400'} truncate`}>
+          <p className={`text-sm ${textWeight} text-slate-600 dark:text-slate-400 truncate`}>
             {getPreviewText(message.content)}
           </p>
         </div>
@@ -177,7 +160,7 @@ export function InboxRow({
 
       {/* Expanded content */}
       {isExpanded && (
-        <div className={`px-4 pb-4 pl-14 ${isNote ? 'bg-amber-50/50 dark:bg-amber-900/10' : ''}`}>
+        <div className="px-4 pb-4 pl-14">
           <div className="border-t border-slate-200 dark:border-slate-700 pt-3">
             {/* Header with full date */}
             <div className="flex items-center gap-2 mb-2 text-xs text-slate-500 dark:text-slate-400">
@@ -191,7 +174,7 @@ export function InboxRow({
             </div>
 
             {/* Full message content */}
-            <div className={`text-sm whitespace-pre-wrap ${isNote ? 'text-amber-700 dark:text-amber-300' : 'text-slate-700 dark:text-slate-300'}`}>
+            <div className="text-sm whitespace-pre-wrap text-slate-700 dark:text-slate-300">
               {message.content}
             </div>
 
@@ -212,6 +195,20 @@ export function InboxRow({
                 ))}
               </div>
             )}
+
+            {/* Actions */}
+            <div className="mt-4 flex items-center gap-2">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onClear?.()
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-lg transition-colors"
+              >
+                <CheckIcon className="w-4 h-4" />
+                Clear
+              </button>
+            </div>
           </div>
         </div>
       )}

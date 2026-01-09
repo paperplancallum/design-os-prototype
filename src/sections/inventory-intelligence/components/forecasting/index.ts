@@ -1,27 +1,20 @@
 /**
  * Forecasting Components Index
  *
- * Export all forecasting-related UI components.
+ * Export forecasting UI components for sales forecasting and adjustments.
  */
 
-// Charts
-export { SalesHistoryChart, type SalesHistoryChartProps } from './SalesHistoryChart'
-export { ForecastComparisonChart, type ForecastComparisonChartProps } from './ForecastComparisonChart'
+export { SimpleForecastChart } from './SimpleForecastChart'
+export type { SimpleForecastChartProps } from './SimpleForecastChart'
 
-// Model Selection
-export { ModelSelector, type ModelSelectorProps } from './ModelSelector'
-export { AccuracyMetricsCard, AccuracyPill, MiniMetrics, type AccuracyMetricsCardProps } from './AccuracyMetricsCard'
-export { TimeHorizonSelector, InlineHorizonSelector, HorizonDropdown, HorizonTimeline, type TimeHorizonSelectorProps } from './TimeHorizonSelector'
+export { ForecastRowExpanded } from './ForecastRowExpanded'
+export type { ForecastRowExpandedProps } from './ForecastRowExpanded'
 
-// Blackout Management
-export { BlackoutCalendar, type BlackoutCalendarProps } from './BlackoutCalendar'
-export { BlackoutRow, BlackoutList, type BlackoutRowProps } from './BlackoutRow'
-export { AnomalyDetectionPanel, AnomalySummary, type AnomalyDetectionPanelProps } from './AnomalyDetectionPanel'
+export { ForecastAdjustmentModal } from './ForecastAdjustmentModal'
+export type { ForecastAdjustmentModalProps } from './ForecastAdjustmentModal'
 
-// Adjustments
-export { AdjustmentEditor, type AdjustmentEditorProps } from './AdjustmentEditor'
-export { AdjustmentRow, AdjustmentList, AdjustmentChip, type AdjustmentRowProps } from './AdjustmentRow'
-export { AdjustmentImpactPreview, ImpactBadge, ImpactSummaryCard, type AdjustmentImpactPreviewProps } from './AdjustmentImpactPreview'
+export { ForecastAdjustmentsList } from './ForecastAdjustmentsList'
+export type { ForecastAdjustmentsListProps } from './ForecastAdjustmentsList'
 
-// Main Workbench
-export { ForecastingWorkbench, type ForecastingWorkbenchProps } from './ForecastingWorkbench'
+export { ForecastTableView } from './ForecastTableView'
+export type { ForecastTableViewProps, ForecastGroupBy } from './ForecastTableView'

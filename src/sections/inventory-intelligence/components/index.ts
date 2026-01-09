@@ -11,6 +11,7 @@ export { SuggestionsView } from './SuggestionsView'
 export { ReasoningList } from './ReasoningList'
 export { SuggestionDetail } from './SuggestionDetail'
 export { TransferTimeline } from './TransferTimeline'
+export { POTimeline } from './POTimeline'
 
 // Shared Components
 export { UrgencyBadge } from './UrgencyBadge'

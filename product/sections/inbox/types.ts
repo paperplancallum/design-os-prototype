@@ -17,6 +17,7 @@ export interface InboxMessage {
   content: string
   attachments?: Attachment[]
   isRead: boolean
+  isCleared: boolean  // Whether message has been cleared from inbox
 
   // Source type
   sourceType: InboxSourceType
@@ -43,7 +44,6 @@ export interface InboxSummary {
   awaitingReply: number
 }
 
-export type MessageTypeFilter = 'all' | 'inbound' | 'outbound' | 'note'
 
 // =============================================================================
 // Component Props
@@ -66,6 +66,8 @@ export interface InboxViewProps {
   onMarkRead?: (messageId: string) => void
   /** Called when user marks a message as unread */
   onMarkUnread?: (messageId: string) => void
+  /** Called when user clears a message from inbox */
+  onClearMessage?: (messageId: string) => void
 }
 
 export interface InboxRowProps {
@@ -76,6 +78,7 @@ export interface InboxRowProps {
   onViewTransfer?: () => void
   onMarkRead?: () => void
   onMarkUnread?: () => void
+  onClear?: () => void
 }
 
 export interface InboxSummaryCardsProps {

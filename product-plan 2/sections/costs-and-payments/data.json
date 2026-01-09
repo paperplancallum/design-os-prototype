@@ -1,0 +1,407 @@
+{
+  "_meta": {
+    "models": {
+      "costs": "An expense record linked to a PO, shipment, or batch. Tracks amount, payment status, and payment schedule.",
+      "paymentSchedule": "Payment terms for a cost, specifying percentage/amount due at different milestones.",
+      "payments": "Individual payment records against a cost, tracking date, amount, and method."
+    },
+    "relationships": [
+      "Each Cost is linked to a PurchaseOrder, Shipment, or Batch",
+      "Each Cost can have multiple PaymentScheduleItems defining payment terms",
+      "Each Cost can have multiple Payments recording actual payments made",
+      "Payments can be linked to specific PaymentScheduleItems"
+    ]
+  },
+  "costs": [
+    {
+      "id": "cost-001",
+      "date": "2024-10-15",
+      "description": "Product cost - Water Bottles Q4 Restock",
+      "type": "product",
+      "linkedEntityType": "purchase-order",
+      "linkedEntityId": "po-001",
+      "linkedEntityName": "PO-2024-001",
+      "amount": 17500.00,
+      "paidAmount": 17500.00,
+      "balance": 0,
+      "status": "paid",
+      "paymentSchedule": [
+        {
+          "id": "ps-001",
+          "description": "30% Deposit",
+          "percentage": 30,
+          "amount": 5250.00,
+          "dueDate": "2024-10-16",
+          "paidDate": "2024-10-16",
+          "paidAmount": 5250.00
+        },
+        {
+          "id": "ps-002",
+          "description": "70% Before Shipping",
+          "percentage": 70,
+          "amount": 12250.00,
+          "dueDate": "2024-11-20",
+          "paidDate": "2024-11-18",
+          "paidAmount": 12250.00
+        }
+      ],
+      "payments": [
+        {
+          "id": "pmt-001",
+          "date": "2024-10-16",
+          "amount": 5250.00,
+          "method": "Wire Transfer",
+          "reference": "WT-2024-1016-001",
+          "scheduleItemId": "ps-001"
+        },
+        {
+          "id": "pmt-002",
+          "date": "2024-11-18",
+          "amount": 12250.00,
+          "method": "Wire Transfer",
+          "reference": "WT-2024-1118-001",
+          "scheduleItemId": "ps-002"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "cost-002",
+      "date": "2024-11-01",
+      "description": "Product cost - Silicone Baking Mats Holiday Restock",
+      "type": "product",
+      "linkedEntityType": "purchase-order",
+      "linkedEntityId": "po-003",
+      "linkedEntityName": "PO-2024-003",
+      "amount": 6450.00,
+      "paidAmount": 3225.00,
+      "balance": 3225.00,
+      "status": "partial",
+      "paymentSchedule": [
+        {
+          "id": "ps-003",
+          "description": "50% Deposit",
+          "percentage": 50,
+          "amount": 3225.00,
+          "dueDate": "2024-11-02",
+          "paidDate": "2024-11-02",
+          "paidAmount": 3225.00
+        },
+        {
+          "id": "ps-004",
+          "description": "50% On Delivery",
+          "percentage": 50,
+          "amount": 3225.00,
+          "dueDate": "2024-12-18",
+          "paidDate": null,
+          "paidAmount": 0
+        }
+      ],
+      "payments": [
+        {
+          "id": "pmt-003",
+          "date": "2024-11-02",
+          "amount": 3225.00,
+          "method": "Wire Transfer",
+          "reference": "WT-2024-1102-001",
+          "scheduleItemId": "ps-003"
+        }
+      ],
+      "notes": "Final payment due on delivery"
+    },
+    {
+      "id": "cost-003",
+      "date": "2024-11-10",
+      "description": "Product cost - Resistance Bands",
+      "type": "product",
+      "linkedEntityType": "purchase-order",
+      "linkedEntityId": "po-004",
+      "linkedEntityName": "PO-2024-004",
+      "amount": 16875.00,
+      "paidAmount": 5062.50,
+      "balance": 11812.50,
+      "status": "partial",
+      "paymentSchedule": [
+        {
+          "id": "ps-005",
+          "description": "30% Deposit",
+          "percentage": 30,
+          "amount": 5062.50,
+          "dueDate": "2024-11-11",
+          "paidDate": "2024-11-11",
+          "paidAmount": 5062.50
+        },
+        {
+          "id": "ps-006",
+          "description": "70% Before Shipping",
+          "percentage": 70,
+          "amount": 11812.50,
+          "dueDate": "2024-12-28",
+          "paidDate": null,
+          "paidAmount": 0
+        }
+      ],
+      "payments": [
+        {
+          "id": "pmt-004",
+          "date": "2024-11-11",
+          "amount": 5062.50,
+          "method": "Wire Transfer",
+          "reference": "WT-2024-1111-001",
+          "scheduleItemId": "ps-005"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "cost-004",
+      "date": "2024-11-15",
+      "description": "Ocean freight - Container SHZN to LA",
+      "type": "shipping",
+      "linkedEntityType": "shipment",
+      "linkedEntityId": "ship-001",
+      "linkedEntityName": "SHIP-2024-001",
+      "amount": 4200.00,
+      "paidAmount": 4200.00,
+      "balance": 0,
+      "status": "paid",
+      "paymentSchedule": [
+        {
+          "id": "ps-007",
+          "description": "Full Payment",
+          "percentage": 100,
+          "amount": 4200.00,
+          "dueDate": "2024-11-15",
+          "paidDate": "2024-11-15",
+          "paidAmount": 4200.00
+        }
+      ],
+      "payments": [
+        {
+          "id": "pmt-005",
+          "date": "2024-11-15",
+          "amount": 4200.00,
+          "method": "Credit Card",
+          "reference": "CC-2024-1115-001",
+          "scheduleItemId": "ps-007"
+        }
+      ],
+      "notes": "20ft container, door-to-door"
+    },
+    {
+      "id": "cost-005",
+      "date": "2024-11-20",
+      "description": "Import duties & customs clearance",
+      "type": "duties",
+      "linkedEntityType": "shipment",
+      "linkedEntityId": "ship-001",
+      "linkedEntityName": "SHIP-2024-001",
+      "amount": 2100.00,
+      "paidAmount": 2100.00,
+      "balance": 0,
+      "status": "paid",
+      "paymentSchedule": [
+        {
+          "id": "ps-008",
+          "description": "Full Payment",
+          "percentage": 100,
+          "amount": 2100.00,
+          "dueDate": "2024-11-20",
+          "paidDate": "2024-11-20",
+          "paidAmount": 2100.00
+        }
+      ],
+      "payments": [
+        {
+          "id": "pmt-006",
+          "date": "2024-11-20",
+          "amount": 2100.00,
+          "method": "Wire Transfer",
+          "reference": "WT-2024-1120-001",
+          "scheduleItemId": "ps-008"
+        }
+      ],
+      "notes": "Customs broker: FastClear Logistics"
+    },
+    {
+      "id": "cost-006",
+      "date": "2024-11-18",
+      "description": "Pre-shipment inspection - Pet Bowls",
+      "type": "inspection",
+      "linkedEntityType": "batch",
+      "linkedEntityId": "batch-007",
+      "linkedEntityName": "BATCH-007 (Pet Bowls)",
+      "amount": 350.00,
+      "paidAmount": 350.00,
+      "balance": 0,
+      "status": "paid",
+      "paymentSchedule": [
+        {
+          "id": "ps-009",
+          "description": "Full Payment",
+          "percentage": 100,
+          "amount": 350.00,
+          "dueDate": "2024-11-18",
+          "paidDate": "2024-11-18",
+          "paidAmount": 350.00
+        }
+      ],
+      "payments": [
+        {
+          "id": "pmt-007",
+          "date": "2024-11-18",
+          "amount": 350.00,
+          "method": "PayPal",
+          "reference": "PP-2024-1118-001",
+          "scheduleItemId": "ps-009"
+        }
+      ],
+      "notes": "QIMA inspection, 3% defect rate found"
+    },
+    {
+      "id": "cost-007",
+      "date": "2024-12-01",
+      "description": "Warehouse storage - November",
+      "type": "storage",
+      "linkedEntityType": "batch",
+      "linkedEntityId": "batch-001",
+      "linkedEntityName": "BATCH-001 (Water Bottles 20oz)",
+      "amount": 180.00,
+      "paidAmount": 0,
+      "balance": 180.00,
+      "status": "unpaid",
+      "paymentSchedule": [
+        {
+          "id": "ps-010",
+          "description": "Monthly Invoice",
+          "percentage": 100,
+          "amount": 180.00,
+          "dueDate": "2024-12-15",
+          "paidDate": null,
+          "paidAmount": 0
+        }
+      ],
+      "payments": [],
+      "notes": "3PL monthly storage fee"
+    },
+    {
+      "id": "cost-008",
+      "date": "2024-11-25",
+      "description": "Product cost - Yoga Mats Ocean Blue",
+      "type": "product",
+      "linkedEntityType": "purchase-order",
+      "linkedEntityId": "po-005",
+      "linkedEntityName": "PO-2024-005",
+      "amount": 6720.00,
+      "paidAmount": 2016.00,
+      "balance": 4704.00,
+      "status": "partial",
+      "paymentSchedule": [
+        {
+          "id": "ps-011",
+          "description": "30% Deposit",
+          "percentage": 30,
+          "amount": 2016.00,
+          "dueDate": "2024-11-26",
+          "paidDate": "2024-11-26",
+          "paidAmount": 2016.00
+        },
+        {
+          "id": "ps-012",
+          "description": "70% Before Shipping",
+          "percentage": 70,
+          "amount": 4704.00,
+          "dueDate": "2025-01-10",
+          "paidDate": null,
+          "paidAmount": 0
+        }
+      ],
+      "payments": [
+        {
+          "id": "pmt-008",
+          "date": "2024-11-26",
+          "amount": 2016.00,
+          "method": "Wire Transfer",
+          "reference": "WT-2024-1126-001",
+          "scheduleItemId": "ps-011"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "cost-009",
+      "date": "2024-11-18",
+      "description": "Product cost - Pet Bowls",
+      "type": "product",
+      "linkedEntityType": "purchase-order",
+      "linkedEntityId": "po-007",
+      "linkedEntityName": "PO-2024-007",
+      "amount": 3100.00,
+      "paidAmount": 3100.00,
+      "balance": 0,
+      "status": "paid",
+      "paymentSchedule": [
+        {
+          "id": "ps-013",
+          "description": "100% Before Shipping",
+          "percentage": 100,
+          "amount": 3100.00,
+          "dueDate": "2024-11-19",
+          "paidDate": "2024-11-19",
+          "paidAmount": 3100.00
+        }
+      ],
+      "payments": [
+        {
+          "id": "pmt-009",
+          "date": "2024-11-19",
+          "amount": 3100.00,
+          "method": "Wire Transfer",
+          "reference": "WT-2024-1119-001",
+          "scheduleItemId": "ps-013"
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "cost-010",
+      "date": "2024-10-01",
+      "description": "Air freight - Urgent restock samples",
+      "type": "shipping",
+      "linkedEntityType": "shipment",
+      "linkedEntityId": "ship-002",
+      "linkedEntityName": "SHIP-2024-002",
+      "amount": 850.00,
+      "paidAmount": 0,
+      "balance": 850.00,
+      "status": "overdue",
+      "paymentSchedule": [
+        {
+          "id": "ps-014",
+          "description": "Net 30",
+          "percentage": 100,
+          "amount": 850.00,
+          "dueDate": "2024-10-31",
+          "paidDate": null,
+          "paidAmount": 0
+        }
+      ],
+      "payments": [],
+      "notes": "Invoice disputed - weight discrepancy"
+    }
+  ],
+  "costTypes": [
+    { "id": "product", "label": "Product Cost" },
+    { "id": "shipping", "label": "Shipping/Freight" },
+    { "id": "duties", "label": "Customs/Duties" },
+    { "id": "inspection", "label": "Inspection" },
+    { "id": "storage", "label": "Storage" }
+  ],
+  "summary": {
+    "totalCosts": 58325.00,
+    "totalPaid": 37803.50,
+    "outstanding": 20521.50,
+    "upcomingThisWeek": 3225.00,
+    "overdueCount": 1
+  }
+}

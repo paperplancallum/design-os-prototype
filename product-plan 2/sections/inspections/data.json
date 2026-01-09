@@ -1,0 +1,265 @@
+{
+  "_meta": {
+    "models": {
+      "inspections": "A pre-shipment quality control record for a batch, capturing pass/fail result, defect data, measurements, and photos.",
+      "defects": "Individual defect findings with type, severity, quantity, and photo references.",
+      "reworkRequest": "Instructions sent to supplier when inspection fails, tracking rework status."
+    },
+    "relationships": [
+      "Each Inspection belongs to one Batch",
+      "Each Inspection can have multiple Defects found",
+      "Each Inspection can have multiple Photos attached",
+      "Each failed Inspection can have one ReworkRequest"
+    ]
+  },
+  "inspections": [
+    {
+      "id": "insp-001",
+      "batchId": "batch-001",
+      "batchName": "BATCH-001",
+      "productName": "Insulated Water Bottle 20oz - Midnight Black",
+      "productSku": "WB-TUMBLER-20",
+      "scheduledDate": "2024-11-25",
+      "completedDate": "2024-11-25",
+      "inspector": "QIMA Inspector",
+      "status": "passed",
+      "sampleSize": 200,
+      "defectsFound": 3,
+      "defectRate": 1.5,
+      "result": "pass",
+      "defects": [
+        {
+          "id": "def-001",
+          "type": "cosmetic",
+          "description": "Minor scratch on lid",
+          "quantity": 2,
+          "severity": "minor",
+          "photoIds": ["photo-001"]
+        },
+        {
+          "id": "def-002",
+          "type": "packaging",
+          "description": "Dented box corner",
+          "quantity": 1,
+          "severity": "minor",
+          "photoIds": []
+        }
+      ],
+      "measurements": [
+        { "id": "m-001", "name": "Height", "specValue": "25.4cm", "actualValue": "25.3cm", "passed": true },
+        { "id": "m-002", "name": "Diameter", "specValue": "7.6cm", "actualValue": "7.6cm", "passed": true },
+        { "id": "m-003", "name": "Weight", "specValue": "350g ±10g", "actualValue": "348g", "passed": true }
+      ],
+      "packaging": {
+        "boxCondition": "good",
+        "labelingAccuracy": true,
+        "barcodeScans": true,
+        "notes": ""
+      },
+      "photos": [
+        { "id": "photo-001", "url": "/inspections/insp-001/scratch.jpg", "caption": "Minor scratch on lid", "type": "defect" },
+        { "id": "photo-002", "url": "/inspections/insp-001/product.jpg", "caption": "Sample product photo", "type": "product" }
+      ],
+      "reworkRequest": null,
+      "notes": "Overall good quality. Minor cosmetic issues within acceptable limits."
+    },
+    {
+      "id": "insp-002",
+      "batchId": "batch-007",
+      "batchName": "BATCH-007",
+      "productName": "Stainless Steel Pet Bowl - Medium",
+      "productSku": "PET-BOWL-SS",
+      "scheduledDate": "2024-12-05",
+      "completedDate": "2024-12-05",
+      "inspector": "QIMA Inspector",
+      "status": "pending-rework",
+      "sampleSize": 100,
+      "defectsFound": 3,
+      "defectRate": 3.0,
+      "result": "fail",
+      "defects": [
+        {
+          "id": "def-003",
+          "type": "functional",
+          "description": "Rubber base not properly adhered",
+          "quantity": 2,
+          "severity": "major",
+          "photoIds": ["photo-003"]
+        },
+        {
+          "id": "def-004",
+          "type": "cosmetic",
+          "description": "Visible weld marks on interior",
+          "quantity": 1,
+          "severity": "minor",
+          "photoIds": ["photo-004"]
+        }
+      ],
+      "measurements": [
+        { "id": "m-004", "name": "Diameter", "specValue": "18cm", "actualValue": "18.1cm", "passed": true },
+        { "id": "m-005", "name": "Depth", "specValue": "6cm", "actualValue": "5.8cm", "passed": true },
+        { "id": "m-006", "name": "Weight", "specValue": "280g ±15g", "actualValue": "275g", "passed": true }
+      ],
+      "packaging": {
+        "boxCondition": "good",
+        "labelingAccuracy": true,
+        "barcodeScans": true,
+        "notes": ""
+      },
+      "photos": [
+        { "id": "photo-003", "url": "/inspections/insp-002/rubber-base.jpg", "caption": "Rubber base peeling", "type": "defect" },
+        { "id": "photo-004", "url": "/inspections/insp-002/weld-marks.jpg", "caption": "Visible weld marks", "type": "defect" }
+      ],
+      "reworkRequest": {
+        "id": "rework-001",
+        "createdDate": "2024-12-06",
+        "instructions": "Please re-adhere rubber bases on affected units. Ensure proper adhesive application and curing time. Replace units with visible weld marks.",
+        "supplierResponse": "Acknowledged. Will complete rework by Dec 15.",
+        "completedDate": null,
+        "status": "in-progress"
+      },
+      "notes": "3% defect rate exceeds 2.5% AQL threshold. Rework required before shipment."
+    },
+    {
+      "id": "insp-003",
+      "batchId": "batch-003",
+      "batchName": "BATCH-003",
+      "productName": "Silicone Baking Mat Large (16x24)",
+      "productSku": "KT-SILMAT-LG",
+      "scheduledDate": "2024-12-15",
+      "completedDate": null,
+      "inspector": "TBD",
+      "status": "scheduled",
+      "sampleSize": 150,
+      "defectsFound": 0,
+      "defectRate": 0,
+      "result": "pending",
+      "defects": [],
+      "measurements": [],
+      "packaging": null,
+      "photos": [],
+      "reworkRequest": null,
+      "notes": ""
+    },
+    {
+      "id": "insp-004",
+      "batchId": "batch-004",
+      "batchName": "BATCH-004",
+      "productName": "Resistance Band Set (5 Bands with Bag)",
+      "productSku": "FIT-BAND-SET",
+      "scheduledDate": "2024-12-20",
+      "completedDate": null,
+      "inspector": "TBD",
+      "status": "scheduled",
+      "sampleSize": 125,
+      "defectsFound": 0,
+      "defectRate": 0,
+      "result": "pending",
+      "defects": [],
+      "measurements": [],
+      "packaging": null,
+      "photos": [],
+      "reworkRequest": null,
+      "notes": "Focus on band elasticity and handle stitching"
+    },
+    {
+      "id": "insp-005",
+      "batchId": "batch-002",
+      "batchName": "BATCH-002",
+      "productName": "Insulated Water Bottle 32oz - Midnight Black",
+      "productSku": "WB-TUMBLER-32",
+      "scheduledDate": "2024-11-20",
+      "completedDate": "2024-11-20",
+      "inspector": "QIMA Inspector",
+      "status": "passed",
+      "sampleSize": 150,
+      "defectsFound": 1,
+      "defectRate": 0.7,
+      "result": "pass",
+      "defects": [
+        {
+          "id": "def-005",
+          "type": "labeling",
+          "description": "Slightly off-center logo print",
+          "quantity": 1,
+          "severity": "minor",
+          "photoIds": []
+        }
+      ],
+      "measurements": [
+        { "id": "m-007", "name": "Height", "specValue": "28cm", "actualValue": "28.1cm", "passed": true },
+        { "id": "m-008", "name": "Diameter", "specValue": "8.5cm", "actualValue": "8.5cm", "passed": true },
+        { "id": "m-009", "name": "Weight", "specValue": "420g ±15g", "actualValue": "425g", "passed": true }
+      ],
+      "packaging": {
+        "boxCondition": "good",
+        "labelingAccuracy": true,
+        "barcodeScans": true,
+        "notes": ""
+      },
+      "photos": [
+        { "id": "photo-005", "url": "/inspections/insp-005/product.jpg", "caption": "32oz bottle sample", "type": "product" }
+      ],
+      "reworkRequest": null,
+      "notes": "Excellent quality. Well within AQL limits."
+    },
+    {
+      "id": "insp-006",
+      "batchId": "batch-005",
+      "batchName": "BATCH-005",
+      "productName": "Non-Slip Yoga Mat 6mm - Ocean Blue",
+      "productSku": "FIT-YOGAMAT",
+      "scheduledDate": "2025-01-10",
+      "completedDate": null,
+      "inspector": "TBD",
+      "status": "scheduled",
+      "sampleSize": 80,
+      "defectsFound": 0,
+      "defectRate": 0,
+      "result": "pending",
+      "defects": [],
+      "measurements": [],
+      "packaging": null,
+      "photos": [],
+      "reworkRequest": null,
+      "notes": "New color variant - verify color consistency"
+    },
+    {
+      "id": "insp-007",
+      "batchId": "batch-007",
+      "batchName": "BATCH-007",
+      "productName": "Stainless Steel Pet Bowl - Medium",
+      "productSku": "PET-BOWL-SS",
+      "scheduledDate": "2024-12-18",
+      "completedDate": null,
+      "inspector": "TBD",
+      "status": "re-inspection",
+      "sampleSize": 100,
+      "defectsFound": 0,
+      "defectRate": 0,
+      "result": "pending",
+      "defects": [],
+      "measurements": [],
+      "packaging": null,
+      "photos": [],
+      "reworkRequest": null,
+      "notes": "Re-inspection after rework completion"
+    }
+  ],
+  "statusOptions": [
+    { "id": "scheduled", "label": "Scheduled" },
+    { "id": "in-progress", "label": "In Progress" },
+    { "id": "passed", "label": "Passed" },
+    { "id": "failed", "label": "Failed" },
+    { "id": "pending-rework", "label": "Pending Rework" },
+    { "id": "re-inspection", "label": "Re-inspection" }
+  ],
+  "summary": {
+    "total": 7,
+    "scheduled": 3,
+    "passed": 2,
+    "failed": 0,
+    "pendingRework": 1,
+    "avgDefectRate": 1.73
+  }
+}

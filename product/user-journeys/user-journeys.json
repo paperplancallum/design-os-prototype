@@ -1,0 +1,745 @@
+{
+  "version": "1.0",
+  "generatedAt": "2025-01-09",
+  "description": "Machine-readable user journey definitions for InventoryOps automation testing",
+
+  "coreFlows": {
+    "procurement": {
+      "name": "Procurement Flow",
+      "description": "Supplier to payment lifecycle",
+      "journeys": ["supplier-create", "product-create", "po-create", "po-send", "inspection-schedule", "supplier-invoice-review", "payment-record"]
+    },
+    "fulfillment": {
+      "name": "Fulfillment Flow",
+      "description": "Warehouse to Amazon receiving",
+      "journeys": ["inventory-view", "inventory-multi-select", "transfer-create", "transfer-tracking", "transfer-amazon-receiving"]
+    },
+    "replenishment": {
+      "name": "Replenishment Flow",
+      "description": "AI suggestions to action",
+      "journeys": ["intelligence-dashboard", "intelligence-accept-transfer", "intelligence-accept-po"]
+    }
+  },
+
+  "sections": {
+    "dashboard": {
+      "name": "Dashboard",
+      "path": "/dashboard",
+      "journeys": [
+        {
+          "id": "dashboard-view",
+          "name": "View Business Pulse",
+          "goal": "Quickly assess overall business health",
+          "preconditions": [],
+          "steps": [
+            { "action": "navigate", "target": "/dashboard" },
+            { "action": "assert", "target": "pulse-check", "condition": "visible" },
+            { "action": "assert", "target": "key-metrics", "condition": "visible" },
+            { "action": "assert", "target": "health-cards", "condition": "visible" }
+          ],
+          "expectedResult": "User sees business health overview",
+          "affects": []
+        },
+        {
+          "id": "dashboard-action-item",
+          "name": "Address Action Item",
+          "goal": "Respond to urgent task",
+          "preconditions": ["action-items-exist"],
+          "steps": [
+            { "action": "navigate", "target": "/dashboard" },
+            { "action": "click", "target": "row:action-needed-item" },
+            { "action": "wait", "target": "navigation-complete" }
+          ],
+          "expectedResult": "User redirected to relevant section",
+          "affects": ["varies"]
+        },
+        {
+          "id": "dashboard-quick-action",
+          "name": "Use Quick Action",
+          "goal": "Start common task quickly",
+          "preconditions": [],
+          "steps": [
+            { "action": "navigate", "target": "/dashboard" },
+            { "action": "click", "target": "button:New PO" },
+            { "action": "wait", "target": "form:po-form" }
+          ],
+          "expectedResult": "PO creation form opens",
+          "affects": ["purchase-orders"]
+        }
+      ]
+    },
+
+    "catalog": {
+      "name": "Catalog",
+      "path": "/catalog",
+      "journeys": [
+        {
+          "id": "product-create",
+          "name": "Add Product",
+          "goal": "Create a new product in the catalog",
+          "preconditions": ["supplier-exists"],
+          "steps": [
+            { "action": "navigate", "target": "/catalog" },
+            { "action": "click", "target": "tab:Products" },
+            { "action": "click", "target": "button:Add Product" },
+            { "action": "input", "target": "sku", "valueType": "string" },
+            { "action": "input", "target": "name", "valueType": "string" },
+            { "action": "input", "target": "unitCost", "valueType": "number" },
+            { "action": "select", "target": "supplier", "valueType": "supplier-id" },
+            { "action": "input", "target": "asin", "valueType": "string" },
+            { "action": "input", "target": "fnsku", "valueType": "string" },
+            { "action": "click", "target": "button:Create Product" }
+          ],
+          "expectedResult": "Product created and appears in table",
+          "affects": ["inventory", "purchase-orders"]
+        },
+        {
+          "id": "product-add-sku",
+          "name": "Add SKU Variant",
+          "goal": "Create variant for existing product",
+          "preconditions": ["product-exists"],
+          "steps": [
+            { "action": "navigate", "target": "/catalog" },
+            { "action": "click", "target": "row:product" },
+            { "action": "click", "target": "button:Add SKU" },
+            { "action": "input", "target": "skuCode", "valueType": "string" },
+            { "action": "select", "target": "condition", "valueType": "condition-type" },
+            { "action": "click", "target": "button:Add SKU" }
+          ],
+          "expectedResult": "SKU variant added to product",
+          "affects": ["inventory"]
+        }
+      ]
+    },
+
+    "suppliers": {
+      "name": "Suppliers",
+      "path": "/suppliers",
+      "journeys": [
+        {
+          "id": "supplier-create",
+          "name": "Add Supplier",
+          "goal": "Create supplier with auto-created factory",
+          "preconditions": [],
+          "steps": [
+            { "action": "navigate", "target": "/suppliers" },
+            { "action": "click", "target": "button:Add Supplier" },
+            { "action": "input", "target": "name", "valueType": "string" },
+            { "action": "input", "target": "country", "valueType": "string" },
+            { "action": "input", "target": "contactName", "valueType": "string" },
+            { "action": "input", "target": "contactEmail", "valueType": "email" },
+            { "action": "input", "target": "leadTimeDays", "valueType": "number" },
+            { "action": "select", "target": "paymentTermsTemplate", "valueType": "template-id" },
+            { "action": "click", "target": "button:Add Supplier" }
+          ],
+          "expectedResult": "Supplier created, factory location auto-created",
+          "affects": ["locations", "catalog"]
+        }
+      ]
+    },
+
+    "purchase-orders": {
+      "name": "Purchase Orders",
+      "path": "/purchase-orders",
+      "journeys": [
+        {
+          "id": "po-create",
+          "name": "Create Purchase Order",
+          "goal": "Create PO with supplier and line items",
+          "preconditions": ["supplier-exists", "product-exists"],
+          "steps": [
+            { "action": "navigate", "target": "/purchase-orders" },
+            { "action": "click", "target": "button:Add PO" },
+            { "action": "select", "target": "supplier", "valueType": "supplier-id" },
+            { "action": "click", "target": "button:Add Line Item" },
+            { "action": "select", "target": "product", "valueType": "product-id" },
+            { "action": "input", "target": "quantity", "valueType": "number" },
+            { "action": "input", "target": "expectedDate", "valueType": "date" },
+            { "action": "click", "target": "button:Create PO" }
+          ],
+          "expectedResult": "PO created with status 'draft'",
+          "affects": ["inventory", "invoices"]
+        },
+        {
+          "id": "po-send",
+          "name": "Send PO to Supplier",
+          "goal": "Transmit PO for confirmation",
+          "preconditions": ["po-draft-exists"],
+          "steps": [
+            { "action": "navigate", "target": "/purchase-orders" },
+            { "action": "click", "target": "row:po" },
+            { "action": "click", "target": "button:Send to Supplier" },
+            { "action": "click", "target": "button:Confirm" }
+          ],
+          "expectedResult": "PO status changes to 'sent'",
+          "affects": []
+        },
+        {
+          "id": "inspection-schedule",
+          "name": "Schedule Inspection",
+          "goal": "Arrange pre-shipment QC",
+          "preconditions": ["po-exists", "inspection-agent-exists"],
+          "steps": [
+            { "action": "click", "target": "row:po" },
+            { "action": "click", "target": "button:Schedule Inspection" },
+            { "action": "select", "target": "agent", "valueType": "agent-id" },
+            { "action": "input", "target": "date", "valueType": "date" },
+            { "action": "input", "target": "notes", "valueType": "string" },
+            { "action": "click", "target": "button:Schedule" }
+          ],
+          "expectedResult": "Inspection scheduled and linked to PO",
+          "affects": ["inspections"]
+        },
+        {
+          "id": "po-request-invoice",
+          "name": "Request Supplier Invoice",
+          "goal": "Send magic link for pricing",
+          "preconditions": ["po-sent"],
+          "steps": [
+            { "action": "click", "target": "row:po" },
+            { "action": "click", "target": "button:Request Invoice" },
+            { "action": "input", "target": "email", "valueType": "email" },
+            { "action": "click", "target": "button:Send" }
+          ],
+          "expectedResult": "Magic link sent, status 'pending-submission'",
+          "affects": ["supplier-invoices"]
+        },
+        {
+          "id": "po-generate-pdf",
+          "name": "Generate PO PDF",
+          "goal": "Create downloadable document",
+          "preconditions": ["po-exists"],
+          "steps": [
+            { "action": "click", "target": "row:po" },
+            { "action": "click", "target": "button:Generate PDF" },
+            { "action": "wait", "target": "pdf-generated" },
+            { "action": "click", "target": "button:Download" }
+          ],
+          "expectedResult": "PDF downloaded",
+          "affects": ["documents"]
+        }
+      ]
+    },
+
+    "inventory": {
+      "name": "Inventory",
+      "path": "/inventory",
+      "journeys": [
+        {
+          "id": "inventory-view",
+          "name": "View Inventory by Product",
+          "goal": "See stock levels by product",
+          "preconditions": ["products-with-stock-exist"],
+          "steps": [
+            { "action": "navigate", "target": "/inventory" },
+            { "action": "click", "target": "tab:Product" },
+            { "action": "assert", "target": "table:products", "condition": "visible" }
+          ],
+          "expectedResult": "Product stock table displayed",
+          "affects": []
+        },
+        {
+          "id": "inventory-multi-select",
+          "name": "Initiate Multi-Select Transfer",
+          "goal": "Move selected stock to another location",
+          "preconditions": ["stock-exists"],
+          "steps": [
+            { "action": "navigate", "target": "/inventory" },
+            { "action": "check", "target": "checkbox:row-1" },
+            { "action": "check", "target": "checkbox:row-2" },
+            { "action": "assert", "target": "transfer-bar", "condition": "visible" },
+            { "action": "click", "target": "button:Initiate Transfer" }
+          ],
+          "expectedResult": "Transfer form opens with pre-selected items",
+          "affects": ["transfers"]
+        },
+        {
+          "id": "inventory-amazon-map",
+          "name": "Map Amazon SKU",
+          "goal": "Link Amazon ASIN to internal SKU",
+          "preconditions": ["amazon-connected", "unmapped-items-exist"],
+          "steps": [
+            { "action": "navigate", "target": "/inventory" },
+            { "action": "click", "target": "tab:Amazon" },
+            { "action": "click", "target": "button:Map" },
+            { "action": "select", "target": "internalSku", "valueType": "sku-id" },
+            { "action": "click", "target": "button:Confirm" }
+          ],
+          "expectedResult": "Amazon item linked to internal SKU",
+          "affects": ["inventory-intelligence"]
+        }
+      ]
+    },
+
+    "inventory-intelligence": {
+      "name": "Inventory Intelligence",
+      "path": "/inventory-intelligence",
+      "journeys": [
+        {
+          "id": "intelligence-dashboard",
+          "name": "Review Suggestions Dashboard",
+          "goal": "Get overview of replenishment needs",
+          "preconditions": ["forecasts-configured"],
+          "steps": [
+            { "action": "navigate", "target": "/inventory-intelligence" },
+            { "action": "assert", "target": "summary-cards", "condition": "visible" },
+            { "action": "assert", "target": "urgent-items", "condition": "visible" }
+          ],
+          "expectedResult": "User sees replenishment priorities",
+          "affects": []
+        },
+        {
+          "id": "intelligence-accept-transfer",
+          "name": "Accept Transfer Suggestion",
+          "goal": "Create transfer from AI suggestion",
+          "preconditions": ["transfer-suggestion-exists"],
+          "steps": [
+            { "action": "navigate", "target": "/inventory-intelligence" },
+            { "action": "click", "target": "tab:Suggestions" },
+            { "action": "click", "target": "filter:Transfer Suggestions" },
+            { "action": "click", "target": "row:suggestion" },
+            { "action": "click", "target": "button:Accept" },
+            { "action": "click", "target": "button:Confirm" }
+          ],
+          "expectedResult": "Draft transfer created",
+          "affects": ["transfers"]
+        },
+        {
+          "id": "intelligence-accept-po",
+          "name": "Accept PO Suggestion",
+          "goal": "Create PO from AI suggestion",
+          "preconditions": ["po-suggestion-exists"],
+          "steps": [
+            { "action": "navigate", "target": "/inventory-intelligence" },
+            { "action": "click", "target": "tab:Suggestions" },
+            { "action": "click", "target": "filter:PO Suggestions" },
+            { "action": "click", "target": "row:suggestion" },
+            { "action": "click", "target": "button:Accept" },
+            { "action": "click", "target": "button:Confirm" }
+          ],
+          "expectedResult": "Draft PO created",
+          "affects": ["purchase-orders"]
+        },
+        {
+          "id": "intelligence-dismiss",
+          "name": "Dismiss Suggestion",
+          "goal": "Remove irrelevant suggestion",
+          "preconditions": ["suggestion-exists"],
+          "steps": [
+            { "action": "click", "target": "row:suggestion" },
+            { "action": "click", "target": "button:Dismiss" },
+            { "action": "click", "target": "button:Confirm" }
+          ],
+          "expectedResult": "Suggestion removed from list",
+          "affects": []
+        }
+      ]
+    },
+
+    "transfers": {
+      "name": "Transfers",
+      "path": "/transfers",
+      "journeys": [
+        {
+          "id": "transfer-create",
+          "name": "Create Transfer",
+          "goal": "Move inventory between locations",
+          "preconditions": ["source-has-stock", "destination-exists"],
+          "steps": [
+            { "action": "navigate", "target": "/transfers" },
+            { "action": "click", "target": "button:Add Transfer" },
+            { "action": "select", "target": "sourceLocation", "valueType": "location-id" },
+            { "action": "select", "target": "destinationType", "valueType": "location-type" },
+            { "action": "select", "target": "destinationLocation", "valueType": "location-id" },
+            { "action": "click", "target": "button:Add Line Item" },
+            { "action": "select", "target": "batch", "valueType": "batch-id" },
+            { "action": "input", "target": "quantity", "valueType": "number" },
+            { "action": "input", "target": "carrier", "valueType": "string" },
+            { "action": "click", "target": "button:Create Transfer" }
+          ],
+          "expectedResult": "Transfer created with status 'pending'",
+          "affects": ["inventory"]
+        },
+        {
+          "id": "transfer-tracking",
+          "name": "Add Tracking Information",
+          "goal": "Update shipment tracking",
+          "preconditions": ["transfer-exists"],
+          "steps": [
+            { "action": "click", "target": "row:transfer" },
+            { "action": "click", "target": "button:Add Tracking" },
+            { "action": "input", "target": "trackingNumber", "valueType": "string" },
+            { "action": "click", "target": "button:Save" }
+          ],
+          "expectedResult": "Tracking number saved",
+          "affects": []
+        },
+        {
+          "id": "transfer-documents",
+          "name": "Upload Documents",
+          "goal": "Attach shipping documents",
+          "preconditions": ["transfer-exists"],
+          "steps": [
+            { "action": "click", "target": "row:transfer" },
+            { "action": "click", "target": "button:Upload Document" },
+            { "action": "select", "target": "documentType", "valueType": "document-type" },
+            { "action": "upload", "target": "file", "valueType": "file" },
+            { "action": "click", "target": "button:Upload" }
+          ],
+          "expectedResult": "Document attached to transfer",
+          "affects": ["documents"]
+        },
+        {
+          "id": "transfer-amazon-receiving",
+          "name": "Monitor Amazon Receiving",
+          "goal": "Track check-in progress",
+          "preconditions": ["amazon-transfer-exists"],
+          "steps": [
+            { "action": "click", "target": "row:transfer" },
+            { "action": "assert", "target": "amazon-receiving-section", "condition": "visible" },
+            { "action": "assert", "target": "receiving-status", "condition": "visible" }
+          ],
+          "expectedResult": "Receiving status displayed",
+          "affects": []
+        }
+      ]
+    },
+
+    "inspections": {
+      "name": "Inspections",
+      "path": "/inspections",
+      "journeys": [
+        {
+          "id": "inspection-record-results",
+          "name": "Record Inspection Results",
+          "goal": "Document QC findings",
+          "preconditions": ["inspection-scheduled"],
+          "steps": [
+            { "action": "navigate", "target": "/inspections" },
+            { "action": "click", "target": "row:inspection" },
+            { "action": "click", "target": "button:Record Results" },
+            { "action": "select", "target": "result", "valueType": "pass-fail" },
+            { "action": "input", "target": "defectRate", "valueType": "number" },
+            { "action": "input", "target": "sampleSize", "valueType": "number" },
+            { "action": "click", "target": "button:Save Results" }
+          ],
+          "expectedResult": "Results recorded, status updated",
+          "affects": ["purchase-orders"]
+        },
+        {
+          "id": "inspection-request-rework",
+          "name": "Request Rework",
+          "goal": "Ask supplier to fix defects",
+          "preconditions": ["inspection-completed-with-issues"],
+          "steps": [
+            { "action": "click", "target": "row:inspection" },
+            { "action": "click", "target": "button:Request Rework" },
+            { "action": "check", "target": "checkbox:defect-1" },
+            { "action": "input", "target": "instructions", "valueType": "string" },
+            { "action": "click", "target": "button:Submit" }
+          ],
+          "expectedResult": "Rework request created",
+          "affects": []
+        },
+        {
+          "id": "inspection-generate-report",
+          "name": "Generate Inspection Report",
+          "goal": "Create PDF report",
+          "preconditions": ["inspection-results-recorded"],
+          "steps": [
+            { "action": "click", "target": "row:inspection" },
+            { "action": "click", "target": "button:Generate Report" },
+            { "action": "wait", "target": "pdf-generated" }
+          ],
+          "expectedResult": "PDF report created",
+          "affects": ["documents"]
+        }
+      ]
+    },
+
+    "invoices-and-payments": {
+      "name": "Invoices & Payments",
+      "path": "/invoices",
+      "journeys": [
+        {
+          "id": "invoice-view",
+          "name": "View Invoices",
+          "goal": "Review outstanding invoices",
+          "preconditions": ["invoices-exist"],
+          "steps": [
+            { "action": "navigate", "target": "/invoices" },
+            { "action": "click", "target": "filter:status" },
+            { "action": "select", "target": "status", "valueType": "invoice-status" }
+          ],
+          "expectedResult": "Filtered invoice list displayed",
+          "affects": []
+        },
+        {
+          "id": "payment-record",
+          "name": "Record Payment",
+          "goal": "Record payment against milestone",
+          "preconditions": ["invoice-with-triggered-milestone"],
+          "steps": [
+            { "action": "navigate", "target": "/invoices" },
+            { "action": "click", "target": "row:invoice" },
+            { "action": "click", "target": "button:Record Payment" },
+            { "action": "input", "target": "amount", "valueType": "number" },
+            { "action": "input", "target": "date", "valueType": "date" },
+            { "action": "select", "target": "method", "valueType": "payment-method" },
+            { "action": "input", "target": "reference", "valueType": "string" },
+            { "action": "click", "target": "button:Submit" }
+          ],
+          "expectedResult": "Payment recorded, balance reduced",
+          "affects": []
+        }
+      ]
+    },
+
+    "supplier-invoices": {
+      "name": "Supplier Invoices",
+      "path": "/supplier-invoices",
+      "journeys": [
+        {
+          "id": "supplier-invoice-review",
+          "name": "Review Pending Invoice",
+          "goal": "Compare quoted vs actual prices",
+          "preconditions": ["supplier-invoice-pending"],
+          "steps": [
+            { "action": "navigate", "target": "/supplier-invoices" },
+            { "action": "click", "target": "filter:Pending Review" },
+            { "action": "click", "target": "row:invoice" },
+            { "action": "assert", "target": "price-comparison", "condition": "visible" }
+          ],
+          "expectedResult": "User sees price differences",
+          "affects": []
+        },
+        {
+          "id": "supplier-invoice-approve",
+          "name": "Approve Supplier Invoice",
+          "goal": "Accept pricing and update PO",
+          "preconditions": ["supplier-invoice-reviewed"],
+          "steps": [
+            { "action": "click", "target": "button:Approve" },
+            { "action": "input", "target": "notes", "valueType": "string" },
+            { "action": "click", "target": "button:Confirm" }
+          ],
+          "expectedResult": "Invoice approved, PO prices updated",
+          "affects": ["purchase-orders", "invoices"]
+        },
+        {
+          "id": "supplier-invoice-reject",
+          "name": "Reject for Revision",
+          "goal": "Request supplier resubmission",
+          "preconditions": ["supplier-invoice-reviewed"],
+          "steps": [
+            { "action": "click", "target": "button:Reject for Revision" },
+            { "action": "input", "target": "notes", "valueType": "string" },
+            { "action": "click", "target": "button:Confirm" }
+          ],
+          "expectedResult": "New magic link sent",
+          "affects": []
+        }
+      ]
+    },
+
+    "locations": {
+      "name": "Locations",
+      "path": "/locations",
+      "journeys": [
+        {
+          "id": "location-create",
+          "name": "Add Location",
+          "goal": "Create new location",
+          "preconditions": [],
+          "steps": [
+            { "action": "navigate", "target": "/locations" },
+            { "action": "click", "target": "button:Add Location" },
+            { "action": "input", "target": "name", "valueType": "string" },
+            { "action": "select", "target": "type", "valueType": "location-type" },
+            { "action": "input", "target": "city", "valueType": "string" },
+            { "action": "input", "target": "country", "valueType": "string" },
+            { "action": "click", "target": "button:Add Location" }
+          ],
+          "expectedResult": "Location created",
+          "affects": ["transfers", "inventory"]
+        },
+        {
+          "id": "location-toggle",
+          "name": "Toggle Location Status",
+          "goal": "Activate/deactivate location",
+          "preconditions": ["location-exists"],
+          "steps": [
+            { "action": "click", "target": "badge:status" },
+            { "action": "click", "target": "button:Confirm" }
+          ],
+          "expectedResult": "Status toggled",
+          "affects": []
+        }
+      ]
+    },
+
+    "documents": {
+      "name": "Documents",
+      "path": "/documents",
+      "journeys": [
+        {
+          "id": "document-search",
+          "name": "Search Documents",
+          "goal": "Find specific document",
+          "preconditions": ["documents-exist"],
+          "steps": [
+            { "action": "navigate", "target": "/documents" },
+            { "action": "input", "target": "search", "valueType": "string" },
+            { "action": "assert", "target": "results", "condition": "visible" }
+          ],
+          "expectedResult": "Matching documents displayed",
+          "affects": []
+        },
+        {
+          "id": "document-download",
+          "name": "Download Document",
+          "goal": "Get local copy",
+          "preconditions": ["document-exists"],
+          "steps": [
+            { "action": "click", "target": "button:Download" }
+          ],
+          "expectedResult": "File downloaded",
+          "affects": []
+        }
+      ]
+    },
+
+    "activity-log": {
+      "name": "Activity Log",
+      "path": "/activity-log",
+      "journeys": [
+        {
+          "id": "activity-filter",
+          "name": "Filter Activity",
+          "goal": "Find specific changes",
+          "preconditions": ["activity-exists"],
+          "steps": [
+            { "action": "navigate", "target": "/activity-log" },
+            { "action": "select", "target": "entityType", "valueType": "entity-type" },
+            { "action": "select", "target": "actionType", "valueType": "action-type" },
+            { "action": "assert", "target": "filtered-results", "condition": "visible" }
+          ],
+          "expectedResult": "Filtered activity displayed",
+          "affects": []
+        },
+        {
+          "id": "activity-view-changes",
+          "name": "View Field Changes",
+          "goal": "See what changed",
+          "preconditions": ["activity-entry-exists"],
+          "steps": [
+            { "action": "click", "target": "row:activity" },
+            { "action": "assert", "target": "field-changes", "condition": "visible" }
+          ],
+          "expectedResult": "Field-level changes displayed",
+          "affects": []
+        }
+      ]
+    },
+
+    "inbox": {
+      "name": "Inbox",
+      "path": "/inbox",
+      "journeys": [
+        {
+          "id": "inbox-filter",
+          "name": "Filter Messages",
+          "goal": "Find specific messages",
+          "preconditions": ["messages-exist"],
+          "steps": [
+            { "action": "navigate", "target": "/inbox" },
+            { "action": "select", "target": "source", "valueType": "message-source" },
+            { "action": "select", "target": "type", "valueType": "message-type" }
+          ],
+          "expectedResult": "Filtered messages displayed",
+          "affects": []
+        },
+        {
+          "id": "inbox-mark-read",
+          "name": "Mark Message Read",
+          "goal": "Update read status",
+          "preconditions": ["unread-message-exists"],
+          "steps": [
+            { "action": "click", "target": "icon:mark-read" }
+          ],
+          "expectedResult": "Message marked read",
+          "affects": []
+        },
+        {
+          "id": "inbox-view-source",
+          "name": "View Message Source",
+          "goal": "Navigate to entity",
+          "preconditions": ["message-exists"],
+          "steps": [
+            { "action": "click", "target": "row:message" },
+            { "action": "click", "target": "link:View Source" }
+          ],
+          "expectedResult": "Navigated to source entity",
+          "affects": []
+        }
+      ]
+    },
+
+    "settings": {
+      "name": "Settings",
+      "path": "/settings",
+      "journeys": [
+        {
+          "id": "settings-amazon-connect",
+          "name": "Connect Amazon Account",
+          "goal": "Link Seller Central",
+          "preconditions": ["amazon-account-exists"],
+          "steps": [
+            { "action": "navigate", "target": "/settings" },
+            { "action": "click", "target": "tab:Amazon Accounts" },
+            { "action": "click", "target": "button:Connect Account" },
+            { "action": "input", "target": "accountName", "valueType": "string" },
+            { "action": "click", "target": "button:Authorize" },
+            { "action": "wait", "target": "oauth-complete" }
+          ],
+          "expectedResult": "Amazon account connected",
+          "affects": ["inventory"]
+        },
+        {
+          "id": "settings-brand-create",
+          "name": "Create Brand",
+          "goal": "Add product brand",
+          "preconditions": [],
+          "steps": [
+            { "action": "navigate", "target": "/settings" },
+            { "action": "click", "target": "tab:Brands" },
+            { "action": "click", "target": "button:Add Brand" },
+            { "action": "input", "target": "name", "valueType": "string" },
+            { "action": "input", "target": "description", "valueType": "string" },
+            { "action": "click", "target": "button:Save" }
+          ],
+          "expectedResult": "Brand created",
+          "affects": ["catalog"]
+        },
+        {
+          "id": "settings-route-create",
+          "name": "Configure Route",
+          "goal": "Create shipping route",
+          "preconditions": ["legs-exist"],
+          "steps": [
+            { "action": "navigate", "target": "/settings" },
+            { "action": "click", "target": "tab:Routes" },
+            { "action": "click", "target": "button:Add Route" },
+            { "action": "select", "target": "origin", "valueType": "location-id" },
+            { "action": "select", "target": "destination", "valueType": "location-id" },
+            { "action": "click", "target": "button:Add Leg" },
+            { "action": "select", "target": "leg", "valueType": "leg-id" },
+            { "action": "click", "target": "button:Save" }
+          ],
+          "expectedResult": "Route created",
+          "affects": ["inventory-intelligence"]
+        }
+      ]
+    }
+  }
+}

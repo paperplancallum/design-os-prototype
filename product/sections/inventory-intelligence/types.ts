@@ -45,17 +45,40 @@ export interface ShippingRoute {
 }
 
 // =============================================================================
-// Sales Forecast Types
+// Forecast Adjustment Types
 // =============================================================================
 
-export type ForecastSource = 'manual' | 'amazon-api' | 'calculated' | 'imported'
+export type AdjustmentEffect = 'exclude' | 'multiply'
+
+export interface ForecastAdjustment {
+  id: string
+  name: string                    // "Black Friday", "Christmas Week"
+  startDate: string               // YYYY-MM-DD
+  endDate: string                 // YYYY-MM-DD
+  effect: AdjustmentEffect
+  multiplier?: number             // Required if effect='multiply', e.g., 1.5 = +50%
+  isRecurring: boolean            // Repeats yearly
+  notes?: string
+  createdAt: string
+}
+
+// Account-level adjustments (applied to all products by default)
+export interface AccountForecastAdjustment extends ForecastAdjustment {
+  // Same as base, applied to all products by default
+}
+
+// Product-level adjustments (can reference/override account adjustments)
+export interface ProductForecastAdjustment extends ForecastAdjustment {
+  productId: string
+  accountAdjustmentId?: string    // If overriding an account adjustment
+  isOptedOut?: boolean            // If true, this product ignores the account adjustment
+}
+
+// =============================================================================
+// Sales Forecast Types (Simplified)
+// =============================================================================
 
 export type ConfidenceLevel = 'high' | 'medium' | 'low'
-
-export interface SeasonalMultiplier {
-  month: number // 1-12
-  multiplier: number // e.g., 1.5 for 50% increase
-}
 
 export interface SalesForecast {
   id: string
@@ -65,15 +88,68 @@ export interface SalesForecast {
   locationId: string
   locationName: string
   dailyRate: number
-  weeklyRate: number
-  monthlyRate: number
-  source: ForecastSource
   confidence: ConfidenceLevel
-  seasonalMultipliers: SeasonalMultiplier[]
-  effectiveDate: string
-  notes: string
+  accuracyMAPE?: number
+  manualOverride?: number | null
+  isEnabled: boolean
   lastUpdatedAt: string
-  lastUpdatedBy: string
+  // Seasonal and trend adjustments
+  seasonalMultipliers: number[]  // 12 values, index 0 = Jan, default all 1.0
+  trendRate: number              // Monthly growth rate, e.g., 0.02 = 2% growth
+  // Forecast adjustments
+  productAdjustments: ProductForecastAdjustment[]  // Product-specific adjustments (includes opt-outs)
+  /** @deprecated Use productAdjustments instead */
+  optOutAccountDates?: string[]   // Account date IDs this product opts out of
+}
+
+// =============================================================================
+// DEPRECATED: Excluded Date Types (kept for backward compatibility)
+// =============================================================================
+
+export type ExcludedDateReason = 'stockout' | 'holiday' | 'promotion' | 'outlier' | 'other'
+
+/** @deprecated Use AccountForecastAdjustment instead */
+export interface AccountExcludedDate {
+  id: string
+  date: string           // YYYY-MM-DD
+  reason: ExcludedDateReason
+  notes?: string
+  isRecurring: boolean   // e.g., Christmas every year
+  createdAt: string
+}
+
+/** @deprecated Use ProductForecastAdjustment instead */
+export interface ExcludedDate {
+  id: string
+  productId: string
+  date: string  // YYYY-MM-DD
+  reason?: ExcludedDateReason
+  notes?: string
+  isAutoDetected: boolean
+  isFromAccount?: boolean    // True if inherited from account-level date
+  accountDateId?: string     // Reference to the account date if inherited
+  createdAt: string
+}
+
+// =============================================================================
+// Sales History Types
+// =============================================================================
+
+export type SalesHistorySource = 'amazon-api' | 'manual' | 'imported'
+
+export interface SalesHistoryEntry {
+  id: string
+  productId: string
+  sku: string
+  productName: string
+  locationId: string
+  locationName: string
+  date: string // YYYY-MM-DD
+  unitsSold: number
+  revenue: number
+  currency: string
+  source: SalesHistorySource
+  createdAt: string
 }
 
 // =============================================================================
@@ -81,6 +157,11 @@ export interface SalesForecast {
 // =============================================================================
 
 export type ThresholdType = 'units' | 'days-of-cover'
+
+export interface SeasonalMultiplier {
+  month: number // 1-12
+  multiplier: number // e.g., 1.5 for 50% increase
+}
 
 export interface SafetyStockRule {
   id: string
@@ -247,11 +328,6 @@ export interface ThresholdTypeOption {
   label: string
 }
 
-export interface ForecastSourceOption {
-  id: ForecastSource
-  label: string
-}
-
 // =============================================================================
 // Reference Types (from other sections)
 // =============================================================================
@@ -328,7 +404,6 @@ export interface InventoryIntelligenceProps {
   shippingMethods: ShippingMethodOption[]
   urgencyOptions: UrgencyOption[]
   thresholdTypes: ThresholdTypeOption[]
-  forecastSources: ForecastSourceOption[]
 
   // Suggestion callbacks
   onAcceptTransferSuggestion?: (id: string) => void
@@ -347,7 +422,6 @@ export interface InventoryIntelligenceProps {
 
   // Forecast callbacks
   onUpdateForecast?: (id: string, data: Partial<SalesForecast>) => void
-  onCreateForecast?: () => void
   onDeleteForecast?: (id: string) => void
 
   // Safety stock callbacks
@@ -384,7 +458,8 @@ export interface SuggestionsViewProps {
   type: SuggestionType
   locations: LocationReference[]
   urgencyOptions: UrgencyOption[]
-  onAccept?: (id: string) => void
+  routes?: ShippingRoute[]
+  onAccept?: (id: string, adjustedQty?: number) => void
   onDismiss?: (id: string, reason?: string) => void
   onSnooze?: (id: string, until: string) => void
   onViewDetail?: (id: string) => void
@@ -414,124 +489,90 @@ export interface ReasoningListProps {
 }
 
 // =============================================================================
-// Routes Component Props
-// =============================================================================
-
-export interface RoutesViewProps {
-  routes: ShippingRoute[]
-  locations: LocationReference[]
-  shippingMethods: ShippingMethodOption[]
-  onCreateRoute?: () => void
-  onEditRoute?: (id: string) => void
-  onDeleteRoute?: (id: string) => void
-  onSetDefault?: (id: string) => void
-  onToggleActive?: (id: string) => void
-}
-
-export interface RouteRowProps {
-  route: ShippingRoute
-  onEdit?: () => void
-  onDelete?: () => void
-  onSetDefault?: () => void
-  onToggleActive?: () => void
-}
-
-export interface RouteFormProps {
-  route?: ShippingRoute
-  locations: LocationReference[]
-  shippingMethods: ShippingMethodOption[]
-  existingRoutes: ShippingRoute[]
-  onSubmit?: (data: RouteFormData) => void
-  onCancel?: () => void
-}
-
-export interface RouteFormData {
-  name: string
-  fromLocationId: string
-  toLocationId: string
-  method: ShippingMethod
-  transitDays: TransitDays
-  costs: RouteCosts
-  isDefault: boolean
-  notes: string
-}
-
-// =============================================================================
 // Forecasts Component Props
 // =============================================================================
 
 export interface ForecastsViewProps {
   forecasts: SalesForecast[]
+  salesHistory: SalesHistoryEntry[]
+  accountAdjustments: AccountForecastAdjustment[]
   products: ProductReference[]
   locations: LocationReference[]
-  forecastSources: ForecastSourceOption[]
-  onUpdate?: (id: string, data: Partial<SalesForecast>) => void
-  onCreate?: () => void
-  onDelete?: (id: string) => void
+  onUpdateForecast?: (id: string, data: Partial<SalesForecast>) => void
+  onToggleEnabled?: (id: string, enabled: boolean) => void
+  onRecalculateForecast?: (productId: string) => void
+  // Account adjustments
+  onAddAccountAdjustment?: (adjustment: Omit<AccountForecastAdjustment, 'id' | 'createdAt'>) => void
+  onUpdateAccountAdjustment?: (id: string, data: Partial<AccountForecastAdjustment>) => void
+  onRemoveAccountAdjustment?: (id: string) => void
+  // Product adjustments
+  onAddProductAdjustment?: (forecastId: string, adjustment: Omit<ProductForecastAdjustment, 'id' | 'createdAt' | 'productId'>) => void
+  onUpdateProductAdjustment?: (forecastId: string, adjustmentId: string, data: Partial<ProductForecastAdjustment>) => void
+  onRemoveProductAdjustment?: (forecastId: string, adjustmentId: string) => void
+  onOptOutAccountAdjustment?: (forecastId: string, accountAdjustmentId: string) => void
+  onOptInAccountAdjustment?: (forecastId: string, accountAdjustmentId: string) => void
 }
 
-export interface ForecastRowProps {
+export interface ForecastRowExpandedProps {
   forecast: SalesForecast
-  onUpdate?: (data: Partial<SalesForecast>) => void
-  onDelete?: () => void
+  salesHistory: SalesHistoryEntry[]
+  accountAdjustments: AccountForecastAdjustment[]
+  onClose: () => void
+  onUpdateRate: (rate: number) => void
+  onUpdateSeasonalMultipliers: (multipliers: number[]) => void
+  onUpdateTrendRate: (rate: number) => void
+  // Product adjustments
+  onAddProductAdjustment: (adjustment: Omit<ProductForecastAdjustment, 'id' | 'createdAt' | 'productId'>) => void
+  onUpdateProductAdjustment: (adjustmentId: string, data: Partial<ProductForecastAdjustment>) => void
+  onRemoveProductAdjustment: (adjustmentId: string) => void
+  onOptOutAccountAdjustment: (accountAdjustmentId: string) => void
+  onOptInAccountAdjustment: (accountAdjustmentId: string) => void
+  onApply: () => void
 }
 
-export interface ForecastFormProps {
-  forecast?: SalesForecast
-  products: ProductReference[]
-  locations: LocationReference[]
-  forecastSources: ForecastSourceOption[]
-  onSubmit?: (data: ForecastFormData) => void
-  onCancel?: () => void
+export interface SimpleForecastChartProps {
+  salesHistory: SalesHistoryEntry[]
+  forecastDailyRate: number
+  seasonalMultipliers: number[]  // 12 values, index 0 = Jan
+  trendRate: number              // Monthly growth rate
+  adjustments: ForecastAdjustment[]  // Active adjustments to show on chart
+  height?: number
 }
 
-export interface ForecastFormData {
-  productId: string
-  locationId: string
-  dailyRate: number
-  source: ForecastSource
-  confidence: ConfidenceLevel
-  seasonalMultipliers: SeasonalMultiplier[]
-  notes: string
+export interface ForecastAdjustmentModalProps {
+  isOpen: boolean
+  onClose: () => void
+  onSave: (adjustment: Omit<ForecastAdjustment, 'id' | 'createdAt'>) => void
+  editingAdjustment?: ForecastAdjustment | null
+  title?: string
+}
+
+export interface ForecastAdjustmentsListProps {
+  accountAdjustments: AccountForecastAdjustment[]
+  productAdjustments: ProductForecastAdjustment[]
+  optedOutAccountIds: string[]
+  onAddProductAdjustment: () => void
+  onEditProductAdjustment: (id: string) => void
+  onRemoveProductAdjustment: (id: string) => void
+  onOverrideAccountAdjustment: (accountAdjustmentId: string) => void
+  onOptOutAccountAdjustment: (accountAdjustmentId: string) => void
+  onOptInAccountAdjustment: (accountAdjustmentId: string) => void
 }
 
 // =============================================================================
-// Safety Stock Component Props
+// DEPRECATED: Excluded Dates Props (kept for backward compatibility)
 // =============================================================================
 
-export interface SafetyStockViewProps {
-  rules: SafetyStockRule[]
-  products: ProductReference[]
-  locations: LocationReference[]
-  thresholdTypes: ThresholdTypeOption[]
-  onUpdate?: (id: string, data: Partial<SafetyStockRule>) => void
-  onCreate?: () => void
-  onDelete?: (id: string) => void
-}
-
-export interface SafetyStockRowProps {
-  rule: SafetyStockRule
-  currentStock?: number
-  dailyRate?: number
-  onUpdate?: (data: Partial<SafetyStockRule>) => void
-  onDelete?: () => void
-}
-
-export interface SafetyStockFormProps {
-  rule?: SafetyStockRule
-  products: ProductReference[]
-  locations: LocationReference[]
-  thresholdTypes: ThresholdTypeOption[]
-  onSubmit?: (data: SafetyStockFormData) => void
-  onCancel?: () => void
-}
-
-export interface SafetyStockFormData {
-  productId: string
-  locationId: string
-  thresholdType: ThresholdType
-  thresholdValue: number
-  seasonalMultipliers: SeasonalMultiplier[]
+/** @deprecated Use ForecastAdjustmentsListProps instead */
+export interface ExcludedDatesListProps {
+  dates: ExcludedDate[]
+  accountDates: AccountExcludedDate[]
+  optedOutAccountDateIds: string[]
+  onAdd: (date: string, reason?: ExcludedDateReason, notes?: string) => void
+  onRemove: (id: string) => void
+  onOptOutAccountDate: (accountDateId: string) => void
+  onOptInAccountDate: (accountDateId: string) => void
+  maxVisible?: number
 }
 
 // =============================================================================
@@ -556,421 +597,126 @@ export interface DaysRemainingBadgeProps {
   urgency?: SuggestionUrgency
 }
 
-export interface SeasonalMultiplierEditorProps {
-  multipliers: SeasonalMultiplier[]
-  onChange?: (multipliers: SeasonalMultiplier[]) => void
-}
-
 // =============================================================================
-// Sales History Types (for Forecasting Workbench)
-// =============================================================================
-
-export type SalesHistorySource = 'amazon-api' | 'manual' | 'imported'
-
-export interface SalesHistoryEntry {
-  id: string
-  productId: string
-  sku: string
-  productName: string
-  locationId: string
-  locationName: string
-  date: string // YYYY-MM-DD
-  unitsSold: number
-  revenue: number
-  currency: string
-  source: SalesHistorySource
-  createdAt: string
-}
-
-// =============================================================================
-// Blackout Day Types (for Forecasting Workbench)
-// =============================================================================
-
-export type BlackoutReason =
-  | 'stockout'
-  | 'low-inventory'
-  | 'promotion'
-  | 'external-event'
-  | 'data-error'
-  | 'auto-detected-dip'
-  | 'auto-detected-spike'
-  | 'manual'
-
-export type BlackoutAction = 'exclude' | 'flag-for-review' | 'include-as-is'
-
-export type DetectionMethod = 'auto-zscore' | 'auto-iqr' | 'auto-percent' | 'manual'
-
-export interface BlackoutDay {
-  id: string
-  productId: string
-  sku: string
-  productName: string
-  locationId: string
-  locationName: string
-  date: string
-  reason: BlackoutReason
-  action: BlackoutAction
-  detectionMethod: DetectionMethod
-  zScore?: number
-  percentDeviation?: number
-  originalValue: number
-  notes: string
-  createdAt: string
-  createdBy: 'system' | string
-  overriddenAt?: string
-  overriddenBy?: string
-}
-
-// =============================================================================
-// Forecast Model Types (for Forecasting Workbench)
-// =============================================================================
-
-export type ForecastModelType =
-  | 'simple-moving-average'
-  | 'exponential-smoothing'
-  | 'seasonal-naive'
-  | 'holt-winters'
-
-export type TrendType = 'additive' | 'multiplicative'
-export type SeasonalTypeConfig = 'additive' | 'multiplicative'
-export type SeasonalPeriod = 'weekly' | 'yearly'
-
-export interface ForecastModelParameters {
-  // Simple Moving Average
-  windowDays?: 7 | 14 | 30 | 90
-
-  // Exponential Smoothing & Holt-Winters
-  alpha?: number // Level smoothing (0-1)
-  beta?: number // Trend smoothing (0-1), Holt-Winters only
-  gamma?: number // Seasonal smoothing (0-1), Holt-Winters only
-
-  // Seasonal Naive
-  seasonType?: SeasonalPeriod
-
-  // Holt-Winters
-  seasonLength?: number // e.g., 7 for weekly, 365 for yearly
-  trendType?: TrendType
-  seasonalTypeConfig?: SeasonalTypeConfig
-}
-
-export interface ForecastModelConfig {
-  id: string
-  name: string
-  description: string
-  type: ForecastModelType
-  parameters: ForecastModelParameters
-  isDefault: boolean
-  createdAt: string
-}
-
-// =============================================================================
-// Forecast Result Types (for Forecasting Workbench)
-// =============================================================================
-
-export interface ForecastPoint {
-  date: string
-  value: number
-  lowerBound: number
-  upperBound: number
-}
-
-export type ForecastHorizon = 'short' | 'medium' | 'long'
-
-export interface ForecastAccuracyMetrics {
-  mape: number // Mean Absolute Percentage Error (0-100)
-  bias: number // Positive = over-forecasting
-  mae: number // Mean Absolute Error
-  rmse: number // Root Mean Square Error
-}
-
-export type AccuracyRating = 'excellent' | 'good' | 'acceptable' | 'poor'
-
-export interface ForecastResult {
-  id: string
-  productId: string
-  sku: string
-  productName: string
-  locationId: string
-  locationName: string
-  modelConfigId: string
-  modelType: ForecastModelType
-  modelName: string
-  horizon: ForecastHorizon
-  horizonDays: number
-  points: ForecastPoint[]
-  dailyAverage: number
-  weeklyTotal: number
-  monthlyTotal: number
-  accuracy?: ForecastAccuracyMetrics
-  accuracyRating?: AccuracyRating
-  isRecommended?: boolean
-  generatedAt: string
-  historyUsedFrom: string
-  historyUsedTo: string
-  blackoutDaysExcluded: number
-}
-
-// =============================================================================
-// Forecast Adjustment Types (for Forecasting Workbench)
-// =============================================================================
-
-export type AdjustmentType =
-  | 'absolute-daily' // Add/subtract X units per day
-  | 'percentage' // Increase/decrease by X%
-  | 'seasonal-override' // Override seasonal multiplier
-  | 'cap' // Maximum daily forecast
-  | 'floor' // Minimum daily forecast
-
-export interface ForecastAdjustment {
-  id: string
-  forecastId: string
-  productId: string
-  sku: string
-  productName: string
-  locationId: string
-  locationName: string
-  type: AdjustmentType
-  value: number
-  startDate: string
-  endDate: string
-  affectedMonths?: number[] // For seasonal overrides (1-12)
-  priority: number // Lower = applied first
-  reason: string
-  impactUnits?: number // Calculated impact in units
-  impactPercent?: number // Calculated impact as percentage
-  createdAt: string
-  createdBy: string
-  isActive: boolean
-}
-
-// =============================================================================
-// Forecasting Workbench Sub-View Types
-// =============================================================================
-
-export type ForecastSubView = 'list' | 'builder' | 'adjustments'
-
-// =============================================================================
-// Anomaly Detection Settings
-// =============================================================================
-
-export interface AnomalyDetectionSettings {
-  method: DetectionMethod
-  zScoreThreshold: number // Default 2.5
-  iqrMultiplier: number // Default 1.5
-  percentThreshold: number // Default 50 (%)
-  autoExcludeDips: boolean // Default true
-  autoFlagSpikes: boolean // Default true (flag, not exclude)
-}
-
-// =============================================================================
-// Forecasting Workbench Component Props
-// =============================================================================
-
-export interface ForecastingWorkbenchProps {
-  productId: string
-  sku: string
-  productName: string
-  locationId: string
-  locationName: string
-
-  // Data
-  salesHistory: SalesHistoryEntry[]
-  blackoutDays: BlackoutDay[]
-  modelConfigs: ForecastModelConfig[]
-  forecastResults: ForecastResult[]
-  adjustments: ForecastAdjustment[]
-  existingForecast?: SalesForecast
-
-  // Settings
-  detectionSettings: AnomalyDetectionSettings
-  selectedHorizon: ForecastHorizon
-  selectedModelIds: string[]
-
-  // Callbacks
-  onRunDetection?: (settings: AnomalyDetectionSettings) => void
-  onUpdateBlackout?: (id: string, action: BlackoutAction) => void
-  onCreateBlackout?: (date: string, reason: BlackoutReason) => void
-  onDeleteBlackout?: (id: string) => void
-  onSelectHorizon?: (horizon: ForecastHorizon) => void
-  onToggleModel?: (modelId: string) => void
-  onSelectModel?: (modelId: string) => void
-  onSaveAdjustment?: (adjustment: Omit<ForecastAdjustment, 'id' | 'createdAt'>) => void
-  onUpdateAdjustment?: (id: string, data: Partial<ForecastAdjustment>) => void
-  onDeleteAdjustment?: (id: string) => void
-  onApplyForecast?: (result: ForecastResult, adjustments: ForecastAdjustment[]) => void
-  onExportData?: (format: 'csv' | 'json') => void
-  onBack?: () => void
-}
-
-// =============================================================================
-// Sales History Chart Props
-// =============================================================================
-
-export interface SalesHistoryChartProps {
-  salesHistory: SalesHistoryEntry[]
-  blackoutDays: BlackoutDay[]
-  forecastResults?: ForecastResult[]
-  selectedModelIds?: string[]
-  startDate?: string
-  endDate?: string
-  showBlackoutMarkers?: boolean
-  showConfidenceIntervals?: boolean
-  onDateClick?: (date: string) => void
-  onBlackoutToggle?: (id: string) => void
-}
-
-// =============================================================================
-// Model Comparison Props
-// =============================================================================
-
-export interface ModelComparisonProps {
-  results: ForecastResult[]
-  selectedModelIds: string[]
-  recommendedModelId?: string
-  onToggleModel: (id: string) => void
-  onSelectRecommended?: () => void
-}
-
-export interface ModelSelectorProps {
-  configs: ForecastModelConfig[]
-  results: ForecastResult[]
-  selectedIds: string[]
-  onToggle: (id: string) => void
-  onSelect?: (id: string) => void
-}
-
-export interface AccuracyMetricsCardProps {
-  metrics: ForecastAccuracyMetrics
-  rating: AccuracyRating
-  modelName: string
-  isRecommended?: boolean
-  onSelect?: () => void
-}
-
-// =============================================================================
-// Blackout Management Props
-// =============================================================================
-
-export interface BlackoutCalendarProps {
-  salesHistory: SalesHistoryEntry[]
-  blackoutDays: BlackoutDay[]
-  month: number // 1-12
-  year: number
-  onDateClick?: (date: string) => void
-  onBlackoutToggle?: (id: string, action: BlackoutAction) => void
-  onNavigateMonth?: (direction: 'prev' | 'next') => void
-}
-
-export interface BlackoutRowProps {
-  blackout: BlackoutDay
-  onToggle?: (action: BlackoutAction) => void
-  onDelete?: () => void
-}
-
-export interface AnomalyDetectionPanelProps {
-  settings: AnomalyDetectionSettings
-  detectedCount: number
-  excludedCount: number
-  flaggedCount: number
-  onUpdateSettings?: (settings: Partial<AnomalyDetectionSettings>) => void
-  onRunDetection?: () => void
-}
-
-// =============================================================================
-// Adjustment Editor Props
-// =============================================================================
-
-export interface AdjustmentEditorProps {
-  adjustments: ForecastAdjustment[]
-  baselineDaily: number
-  adjustedDaily: number
-  forecastPoints?: ForecastPoint[]
-  adjustedPoints?: ForecastPoint[]
-  onSave?: (adjustment: Omit<ForecastAdjustment, 'id' | 'createdAt'>) => void
-  onUpdate?: (id: string, data: Partial<ForecastAdjustment>) => void
-  onDelete?: (id: string) => void
-  onReorder?: (id: string, newPriority: number) => void
-}
-
-export interface AdjustmentRowProps {
-  adjustment: ForecastAdjustment
-  onEdit?: () => void
-  onDelete?: () => void
-  onToggleActive?: () => void
-}
-
-export interface AdjustmentFormProps {
-  adjustment?: ForecastAdjustment
-  onSubmit?: (data: AdjustmentFormData) => void
-  onCancel?: () => void
-}
-
-export interface AdjustmentFormData {
-  type: AdjustmentType
-  value: number
-  startDate: string
-  endDate: string
-  affectedMonths?: number[]
-  reason: string
-  priority: number
-}
-
-export interface AdjustmentImpactPreviewProps {
-  beforePoints: ForecastPoint[]
-  afterPoints: ForecastPoint[]
-  impactSummary: {
-    periodLabel: string
-    beforeTotal: number
-    afterTotal: number
-    changeUnits: number
-    changePercent: number
-  }[]
-}
-
-// =============================================================================
-// Time Horizon Selector Props
-// =============================================================================
-
-export interface TimeHorizonSelectorProps {
-  selected: ForecastHorizon
-  onChange: (horizon: ForecastHorizon) => void
-}
-
-export interface HorizonOption {
-  id: ForecastHorizon
-  label: string
-  days: number
-}
-
-// =============================================================================
-// Enhanced Inventory Intelligence Props (with Forecasting Workbench)
-// =============================================================================
-
-export interface InventoryIntelligencePropsEnhanced extends InventoryIntelligenceProps {
-  // Sales History & Forecasting Workbench data
-  salesHistory?: SalesHistoryEntry[]
-  blackoutDays?: BlackoutDay[]
-  forecastModelConfigs?: ForecastModelConfig[]
-  forecastResults?: ForecastResult[]
-  forecastAdjustments?: ForecastAdjustment[]
-  detectionSettings?: AnomalyDetectionSettings
-
-  // Forecasting Workbench callbacks
-  onRunAnomalyDetection?: (settings: AnomalyDetectionSettings) => void
-  onUpdateBlackoutAction?: (id: string, action: BlackoutAction) => void
-  onCreateBlackout?: (date: string, reason: BlackoutReason, productId: string, locationId: string) => void
-  onDeleteBlackout?: (id: string) => void
-  onSaveForecastAdjustment?: (adjustment: Omit<ForecastAdjustment, 'id' | 'createdAt'>) => void
-  onUpdateForecastAdjustment?: (id: string, data: Partial<ForecastAdjustment>) => void
-  onDeleteForecastAdjustment?: (id: string) => void
-  onApplyForecastResult?: (result: ForecastResult, adjustments: ForecastAdjustment[]) => void
-  onExportForecastData?: (productId: string, locationId: string, format: 'csv' | 'json') => void
-}
-
-// =============================================================================
-// Transfer Timeline Component Props
+// Timeline Component Props
 // =============================================================================
 
 export interface TransferTimelineProps {
   suggestion: ReplenishmentSuggestion
+}
+
+export interface POTimelineProps {
+  suggestion: ReplenishmentSuggestion
+  routes?: ShippingRoute[]
+}
+
+// =============================================================================
+// Stockout Gap Metric (Simplified PO Timeline)
+// =============================================================================
+
+export interface StockoutGapMetric {
+  stockoutDate: Date | null
+  arrivalDate: Date
+  gapDays: number
+  willStockOut: boolean
+  totalLeadTimeDays: number
+  projectedStockOnArrival: number
+  coverageAfterArrival: number
+}
+
+// =============================================================================
+// Form Types
+// =============================================================================
+
+export type ForecastSource = 'amazon-api' | 'manual' | 'imported'
+
+export interface ForecastFormData {
+  productId: string
+  locationId: string
+  dailyRate: number
+  source: ForecastSource
+  confidence: ConfidenceLevel
+  seasonalMultipliers: SeasonalMultiplier[]  // Sparse array of month overrides
+  notes: string
+}
+
+export interface ForecastSourceOption {
+  id: ForecastSource
+  label: string
+}
+
+export interface ForecastFormProps {
+  forecast?: SalesForecast & { source?: ForecastSource; notes?: string }
+  products: ProductReference[]
+  locations: LocationReference[]
+  forecastSources: ForecastSourceOption[]
+  onSubmit?: (data: ForecastFormData) => void
+  onCancel?: () => void
+}
+
+export interface RouteFormData {
+  name: string
+  fromLocationId: string
+  toLocationId: string
+  method: ShippingMethod
+  transitDays: TransitDays
+  costs: RouteCosts
+  isDefault: boolean
+  notes: string
+}
+
+export interface RouteFormProps {
+  route?: ShippingRoute
+  locations: LocationReference[]
+  shippingMethods: ShippingMethodOption[]
+  existingRoutes: ShippingRoute[]
+  onSubmit?: (data: RouteFormData) => void
+  onCancel?: () => void
+}
+
+export interface SafetyStockFormData {
+  productId: string
+  locationId: string
+  thresholdType: ThresholdType
+  thresholdValue: number
+  seasonalMultipliers: SeasonalMultiplier[]
+}
+
+export interface SafetyStockFormProps {
+  rule?: SafetyStockRule
+  products: ProductReference[]
+  locations: LocationReference[]
+  thresholdTypes: ThresholdTypeOption[]
+  onSubmit?: (data: SafetyStockFormData) => void
+  onCancel?: () => void
+}
+
+export interface SafetyStockViewProps {
+  rules: SafetyStockRule[]
+  products: ProductReference[]
+  locations: LocationReference[]
+  thresholdTypes: ThresholdTypeOption[]
+  onCreateRule?: () => void
+  onEditRule?: (id: string) => void
+  onDeleteRule?: (id: string) => void
+  onToggleActive?: (id: string, active: boolean) => void
+  // Aliases for backward compatibility
+  onUpdate?: (id: string, data: Partial<SafetyStockRule>) => void
+  onCreate?: () => void
+  onDelete?: (id: string) => void
+}
+
+// =============================================================================
+// Routes View Props
+// =============================================================================
+
+export interface RoutesViewProps {
+  routes: ShippingRoute[]
+  locations: LocationReference[]
+  shippingMethods: ShippingMethodOption[]
+  onCreateRoute?: () => void
+  onEditRoute?: (id: string) => void
+  onDeleteRoute?: (id: string) => void
+  onSetDefault?: (id: string) => void
+  onToggleActive?: (id: string) => void
 }

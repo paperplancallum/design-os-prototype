@@ -1,26 +1,21 @@
 'use client'
 
-import type { InventoryIntelligenceTab } from '@/../product/sections/inventory-intelligence/types'
-import { DashboardView } from './DashboardView'
-import { SuggestionsView } from './SuggestionsView'
-import { ForecastsView, type ForecastsViewExtendedProps } from './ForecastsView'
 import type {
+  InventoryIntelligenceTab,
   DashboardSummary,
   ReplenishmentSuggestion,
   LocationReference,
   UrgencyOption,
   SalesForecast,
-  Product,
-  Location,
-  ForecastSourceOption,
   SalesHistoryEntry,
-  BlackoutDay,
-  ForecastModelConfig,
-  ForecastResult,
+  AccountForecastAdjustment,
   ForecastAdjustment,
-  ForecastHorizonOption,
-  AnomalyDetectionSettings,
+  ShippingRoute,
+  ProductReference
 } from '@/../product/sections/inventory-intelligence/types'
+import { DashboardView } from './DashboardView'
+import { SuggestionsView } from './SuggestionsView'
+import { ForecastsView } from './ForecastsView'
 
 interface Props {
   activeTab: InventoryIntelligenceTab
@@ -29,6 +24,7 @@ interface Props {
   transferSuggestions: ReplenishmentSuggestion[]
   poSuggestions: ReplenishmentSuggestion[]
   locations: LocationReference[]
+  routes?: ShippingRoute[]
   urgencyOptions: UrgencyOption[]
   onAcceptTransferSuggestion?: (id: string) => void
   onAcceptPOSuggestion?: (id: string) => void
@@ -38,23 +34,16 @@ interface Props {
   onRefreshSuggestions?: () => void
   // Forecasts props
   forecasts?: SalesForecast[]
-  products?: Product[]
-  allLocations?: Location[]
-  forecastSources?: ForecastSourceOption[]
-  onUpdateForecast?: (id: string, updates: Partial<SalesForecast>) => void
-  onCreateForecast?: () => void
-  onDeleteForecast?: (id: string) => void
-  // Forecasting workbench props
   salesHistory?: SalesHistoryEntry[]
-  blackoutDays?: BlackoutDay[]
-  forecastModels?: ForecastModelConfig[]
-  forecastResults?: ForecastResult[]
-  forecastAdjustments?: ForecastAdjustment[]
-  horizonOptions?: ForecastHorizonOption[]
-  detectionSettings?: AnomalyDetectionSettings
-  onBlackoutChange?: (blackoutDays: BlackoutDay[]) => void
-  onAdjustmentChange?: (adjustments: ForecastAdjustment[]) => void
-  onForecastApply?: (result: ForecastResult) => void
+  accountForecastAdjustments?: AccountForecastAdjustment[]
+  products?: ProductReference[]
+  onUpdateForecast?: (id: string, updates: Partial<SalesForecast>) => void
+  onToggleEnabled?: (id: string, enabled: boolean) => void
+  onRecalculateForecast?: (productId: string) => void
+  // Adjustment callbacks
+  onAddAccountAdjustment?: (adjustment: Omit<ForecastAdjustment, 'id' | 'createdAt'>) => void
+  onEditAccountAdjustment?: (id: string, adjustment: Omit<ForecastAdjustment, 'id' | 'createdAt'>) => void
+  onRemoveAccountAdjustment?: (id: string) => void
 }
 
 const tabs: { id: InventoryIntelligenceTab; label: string }[] = [
@@ -71,6 +60,7 @@ export function InventoryIntelligenceView({
   transferSuggestions,
   poSuggestions,
   locations,
+  routes = [],
   urgencyOptions,
   onAcceptTransferSuggestion,
   onAcceptPOSuggestion,
@@ -80,23 +70,16 @@ export function InventoryIntelligenceView({
   onRefreshSuggestions,
   // Forecasts props
   forecasts = [],
-  products = [],
-  allLocations = [],
-  forecastSources = [],
-  onUpdateForecast,
-  onCreateForecast,
-  onDeleteForecast,
-  // Forecasting workbench props
   salesHistory = [],
-  blackoutDays = [],
-  forecastModels = [],
-  forecastResults = [],
-  forecastAdjustments = [],
-  horizonOptions = [],
-  detectionSettings,
-  onBlackoutChange,
-  onAdjustmentChange,
-  onForecastApply,
+  accountForecastAdjustments = [],
+  products = [],
+  onUpdateForecast,
+  onToggleEnabled,
+  onRecalculateForecast,
+  // Adjustment callbacks
+  onAddAccountAdjustment,
+  onEditAccountAdjustment,
+  onRemoveAccountAdjustment
 }: Props) {
   // Combine suggestions for dashboard top suggestions
   const allSuggestions = [...transferSuggestions, ...poSuggestions]
@@ -201,6 +184,7 @@ export function InventoryIntelligenceView({
             suggestions={poSuggestions}
             type="purchase-order"
             locations={locations}
+            routes={routes}
             urgencyOptions={urgencyOptions}
             onAccept={onAcceptPOSuggestion}
             onDismiss={onDismissSuggestion}
@@ -212,22 +196,16 @@ export function InventoryIntelligenceView({
         {activeTab === 'forecasts' && (
           <ForecastsView
             forecasts={forecasts}
-            products={products}
-            locations={allLocations}
-            forecastSources={forecastSources}
-            onUpdate={onUpdateForecast}
-            onCreate={onCreateForecast}
-            onDelete={onDeleteForecast}
             salesHistory={salesHistory}
-            blackoutDays={blackoutDays}
-            forecastModels={forecastModels}
-            forecastResults={forecastResults}
-            forecastAdjustments={forecastAdjustments}
-            horizonOptions={horizonOptions}
-            detectionSettings={detectionSettings}
-            onBlackoutChange={onBlackoutChange}
-            onAdjustmentChange={onAdjustmentChange}
-            onForecastApply={onForecastApply}
+            accountForecastAdjustments={accountForecastAdjustments}
+            products={products}
+            locations={locations}
+            onUpdateForecast={onUpdateForecast}
+            onToggleEnabled={onToggleEnabled}
+            onRecalculateForecast={onRecalculateForecast}
+            onAddAccountAdjustment={onAddAccountAdjustment}
+            onEditAccountAdjustment={onEditAccountAdjustment}
+            onRemoveAccountAdjustment={onRemoveAccountAdjustment}
           />
         )}
       </div>

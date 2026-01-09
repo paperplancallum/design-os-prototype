@@ -1,5 +1,8 @@
 import { useState, lazy, Suspense } from 'react'
 import { AppShell } from '@/shell/components/AppShell'
+import { DashboardPreview } from '@/sections/dashboard/DashboardPreview'
+import dashboardData from '../../product/sections/dashboard/data.json'
+import type { DashboardData } from '../../product/sections/dashboard/types'
 import {
   LayoutDashboard,
   Package,
@@ -14,6 +17,8 @@ import {
   Settings,
   HelpCircle,
   Inbox,
+  FileText,
+  Lightbulb,
 } from 'lucide-react'
 
 // Lazy load section components
@@ -22,11 +27,14 @@ const SuppliersView = lazy(() => import('@/sections/suppliers/SuppliersView'))
 const PurchaseOrdersView = lazy(() => import('@/sections/purchase-orders/PurchaseOrdersView'))
 const InventoryView = lazy(() => import('@/sections/inventory/InventoryView'))
 const TransfersView = lazy(() => import('@/sections/transfers/TransfersView'))
-const CostsPaymentsView = lazy(() => import('@/sections/costs-and-payments/CostsPaymentsView'))
+const InvoicesPaymentsView = lazy(() => import('@/sections/invoices-and-payments/InvoicesPaymentsView'))
 const InspectionsView = lazy(() => import('@/sections/inspections/InspectionsView'))
 const LocationsView = lazy(() => import('@/sections/locations/LocationsView'))
 const ActivityLogView = lazy(() => import('@/sections/activity-log/ActivityLogView'))
 const InboxView = lazy(() => import('@/sections/inbox/InboxPreview'))
+const DocumentsView = lazy(() => import('@/sections/documents/DocumentsPreview'))
+const InventoryIntelligenceView = lazy(() => import('@/sections/inventory-intelligence/InventoryIntelligencePreview'))
+const SettingsView = lazy(() => import('@/sections/settings/SettingsPreview'))
 
 type Section =
   | 'dashboard'
@@ -35,10 +43,12 @@ type Section =
   | 'purchase-orders'
   | 'inbox'
   | 'inventory'
+  | 'inventory-intelligence'
   | 'transfers'
-  | 'costs-payments'
+  | 'invoices-payments'
   | 'inspections'
   | 'locations'
+  | 'documents'
   | 'activity-log'
   | 'settings'
   | 'help'
@@ -50,10 +60,12 @@ const navigationItems = [
   { label: 'Purchase Orders', href: 'purchase-orders', icon: <ClipboardList className="w-5 h-5" /> },
   { label: 'Inbox', href: 'inbox', icon: <Inbox className="w-5 h-5" /> },
   { label: 'Inventory', href: 'inventory', icon: <Boxes className="w-5 h-5" /> },
+  { label: 'Inventory Intelligence', href: 'inventory-intelligence', icon: <Lightbulb className="w-5 h-5" /> },
   { label: 'Transfers', href: 'transfers', icon: <ArrowLeftRight className="w-5 h-5" /> },
-  { label: 'Costs & Payments', href: 'costs-payments', icon: <DollarSign className="w-5 h-5" /> },
+  { label: 'Invoices & Payments', href: 'invoices-payments', icon: <DollarSign className="w-5 h-5" /> },
   { label: 'Inspections', href: 'inspections', icon: <ClipboardCheck className="w-5 h-5" /> },
   { label: 'Locations', href: 'locations', icon: <MapPin className="w-5 h-5" /> },
+  { label: 'Documents', href: 'documents', icon: <FileText className="w-5 h-5" /> },
   { label: 'Activity Log', href: 'activity-log', icon: <History className="w-5 h-5" /> },
 ]
 
@@ -62,60 +74,6 @@ const utilityItems = [
   { label: 'Help', href: 'help', icon: <HelpCircle className="w-5 h-5" /> },
 ]
 
-// Simple Dashboard placeholder
-function DashboardView() {
-  return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Dashboard</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Welcome to InventoryOps</p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white dark:bg-slate-800 rounded-lg p-6 border border-slate-200 dark:border-slate-700">
-            <p className="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">Active SKUs</p>
-            <p className="text-3xl font-bold text-slate-900 dark:text-white">24</p>
-          </div>
-          <div className="bg-white dark:bg-slate-800 rounded-lg p-6 border border-slate-200 dark:border-slate-700">
-            <p className="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">Open POs</p>
-            <p className="text-3xl font-bold text-indigo-600 dark:text-indigo-400">8</p>
-          </div>
-          <div className="bg-white dark:bg-slate-800 rounded-lg p-6 border border-slate-200 dark:border-slate-700">
-            <p className="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">In Transit</p>
-            <p className="text-3xl font-bold text-amber-600 dark:text-amber-400">3</p>
-          </div>
-          <div className="bg-white dark:bg-slate-800 rounded-lg p-6 border border-slate-200 dark:border-slate-700">
-            <p className="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">Total Value</p>
-            <p className="text-3xl font-bold text-green-600 dark:text-green-400">$142K</p>
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-slate-800 rounded-lg p-6 border border-slate-200 dark:border-slate-700">
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">Quick Actions</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <button className="flex flex-col items-center gap-2 p-4 rounded-lg bg-slate-50 dark:bg-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
-              <ClipboardList className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
-              <span className="text-sm text-slate-700 dark:text-slate-300">New PO</span>
-            </button>
-            <button className="flex flex-col items-center gap-2 p-4 rounded-lg bg-slate-50 dark:bg-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
-              <ArrowLeftRight className="w-6 h-6 text-amber-600 dark:text-amber-400" />
-              <span className="text-sm text-slate-700 dark:text-slate-300">New Transfer</span>
-            </button>
-            <button className="flex flex-col items-center gap-2 p-4 rounded-lg bg-slate-50 dark:bg-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
-              <ClipboardCheck className="w-6 h-6 text-green-600 dark:text-green-400" />
-              <span className="text-sm text-slate-700 dark:text-slate-300">Log Inspection</span>
-            </button>
-            <button className="flex flex-col items-center gap-2 p-4 rounded-lg bg-slate-50 dark:bg-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
-              <DollarSign className="w-6 h-6 text-cyan-600 dark:text-cyan-400" />
-              <span className="text-sm text-slate-700 dark:text-slate-300">Record Cost</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
 
 // Placeholder for sections without screen designs
 function PlaceholderView({ title }: { title: string }) {
@@ -154,6 +112,23 @@ function ErrorView({ section }: { section: string }) {
 
 export function AppPreview() {
   const [activeSection, setActiveSection] = useState<Section>('dashboard')
+  const [selectedPOId, setSelectedPOId] = useState<string | null>(null)
+  const [selectedTransferId, setSelectedTransferId] = useState<string | null>(null)
+
+  // Navigation handlers for cross-section linking (e.g., from Inbox to PO/Transfer)
+  const handleNavigateToPO = (poId: string) => {
+    setSelectedPOId(poId)
+    setActiveSection('purchase-orders')
+  }
+
+  const handleNavigateToTransfer = (transferId: string) => {
+    setSelectedTransferId(transferId)
+    setActiveSection('transfers')
+  }
+
+  const handleNavigateToInspection = () => {
+    setActiveSection('inspections')
+  }
 
   const navItemsWithActive = navigationItems.map(item => ({
     ...item,
@@ -167,12 +142,20 @@ export function AppPreview() {
 
   const handleNavigate = (href: string) => {
     setActiveSection(href as Section)
+    // Clear selections when manually navigating
+    if (href !== 'purchase-orders') setSelectedPOId(null)
+    if (href !== 'transfers') setSelectedTransferId(null)
   }
 
   const renderSection = () => {
     switch (activeSection) {
       case 'dashboard':
-        return <DashboardView />
+        return (
+          <DashboardPreview
+            data={dashboardData as DashboardData}
+            onNavigate={(section) => handleNavigate(section)}
+          />
+        )
       case 'catalog':
         return (
           <Suspense fallback={<LoadingView />}>
@@ -188,13 +171,19 @@ export function AppPreview() {
       case 'purchase-orders':
         return (
           <Suspense fallback={<LoadingView />}>
-            <PurchaseOrdersView />
+            <PurchaseOrdersView
+              initialSelectedId={selectedPOId}
+              onClearSelection={() => setSelectedPOId(null)}
+            />
           </Suspense>
         )
       case 'inbox':
         return (
           <Suspense fallback={<LoadingView />}>
-            <InboxView />
+            <InboxView
+              onNavigateToPO={handleNavigateToPO}
+              onNavigateToTransfer={handleNavigateToTransfer}
+            />
           </Suspense>
         )
       case 'inventory':
@@ -203,16 +192,28 @@ export function AppPreview() {
             <InventoryView />
           </Suspense>
         )
+      case 'inventory-intelligence':
+        return (
+          <Suspense fallback={<LoadingView />}>
+            <InventoryIntelligenceView
+              onNavigateToTransfer={handleNavigateToTransfer}
+              onNavigateToPO={handleNavigateToPO}
+            />
+          </Suspense>
+        )
       case 'transfers':
         return (
           <Suspense fallback={<LoadingView />}>
-            <TransfersView />
+            <TransfersView
+              initialSelectedId={selectedTransferId}
+              onClearSelection={() => setSelectedTransferId(null)}
+            />
           </Suspense>
         )
-      case 'costs-payments':
+      case 'invoices-payments':
         return (
           <Suspense fallback={<LoadingView />}>
-            <CostsPaymentsView />
+            <InvoicesPaymentsView />
           </Suspense>
         )
       case 'inspections':
@@ -233,8 +234,22 @@ export function AppPreview() {
             <ActivityLogView />
           </Suspense>
         )
+      case 'documents':
+        return (
+          <Suspense fallback={<LoadingView />}>
+            <DocumentsView
+              onNavigateToPO={handleNavigateToPO}
+              onNavigateToTransfer={handleNavigateToTransfer}
+              onNavigateToInspection={handleNavigateToInspection}
+            />
+          </Suspense>
+        )
       case 'settings':
-        return <PlaceholderView title="Settings" />
+        return (
+          <Suspense fallback={<LoadingView />}>
+            <SettingsView />
+          </Suspense>
+        )
       case 'help':
         return <PlaceholderView title="Help & Support" />
       default:

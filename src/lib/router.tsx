@@ -7,11 +7,23 @@ import { SectionPage } from '@/components/SectionPage'
 import { ScreenDesignPage, ScreenDesignFullscreen } from '@/components/ScreenDesignPage'
 import { ShellDesignPage, ShellDesignFullscreen } from '@/components/ShellDesignPage'
 import { ExportPage } from '@/components/ExportPage'
+import { AppPreview } from '@/components/AppPreview'
+import SupplierInvoiceFormPreview from '@/sections/supplier-invoices/SupplierInvoiceFormPreview'
+import TransferDocumentFormPreview from '@/sections/transfers/TransferDocumentFormPreview'
+import ShippingInvoiceFormPreview from '@/sections/transfers/ShippingInvoiceFormPreview'
 
 export const router = createBrowserRouter([
   {
     path: '/',
+    element: <AppPreview />,
+  },
+  {
+    path: '/config',
     element: <ProductPage />,
+  },
+  {
+    path: '/preview',
+    element: <AppPreview />,
   },
   {
     path: '/data-model',
@@ -48,5 +60,18 @@ export const router = createBrowserRouter([
   {
     path: '/export',
     element: <ExportPage />,
+  },
+  // Magic Link Form Previews (external-facing forms)
+  {
+    path: '/magic-link/supplier-invoice',
+    element: <SupplierInvoiceFormPreview />,
+  },
+  {
+    path: '/magic-link/transfer-documents',
+    element: <TransferDocumentFormPreview />,
+  },
+  {
+    path: '/magic-link/shipping-invoice',
+    element: <ShippingInvoiceFormPreview />,
   },
 ])

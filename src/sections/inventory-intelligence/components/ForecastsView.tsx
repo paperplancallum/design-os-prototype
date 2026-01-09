@@ -1,20 +1,18 @@
 'use client'
 
-import { useState } from 'react'
-import { Plus, Edit2, Trash2, Search, BarChart3 } from 'lucide-react'
+import React, { useState, useMemo } from 'react'
+import { Search, Filter, ChevronDown, ChevronRight, Plus, X, Building2, TrendingUp, Ban, Calendar, LayoutList, Table2 } from 'lucide-react'
 import type {
-  ForecastsViewProps,
-  ConfidenceLevel,
   SalesForecast,
   SalesHistoryEntry,
-  BlackoutDay,
-  ForecastModelConfig,
-  ForecastResult,
+  AccountForecastAdjustment,
   ForecastAdjustment,
-  ForecastHorizonOption,
-  AnomalyDetectionSettings
+  ConfidenceLevel,
+  LocationReference,
+  ProductReference
 } from '@/../product/sections/inventory-intelligence/types'
-import { ForecastingWorkbench } from './forecasting'
+import { ForecastRowExpanded, ForecastAdjustmentModal, ForecastTableView } from './forecasting'
+import type { ForecastGroupBy } from './forecasting'
 
 const confidenceStyles: Record<ConfidenceLevel, string> = {
   high: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
@@ -22,333 +20,502 @@ const confidenceStyles: Record<ConfidenceLevel, string> = {
   low: 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-400',
 }
 
-// Extended props for workbench integration
-export interface ForecastsViewExtendedProps extends ForecastsViewProps {
-  // Workbench data (optional for backward compatibility)
-  salesHistory?: SalesHistoryEntry[]
-  blackoutDays?: BlackoutDay[]
-  forecastModels?: ForecastModelConfig[]
-  forecastResults?: ForecastResult[]
-  forecastAdjustments?: ForecastAdjustment[]
-  horizonOptions?: ForecastHorizonOption[]
-  detectionSettings?: AnomalyDetectionSettings
-  onBlackoutChange?: (blackoutDays: BlackoutDay[]) => void
-  onAdjustmentChange?: (adjustments: ForecastAdjustment[]) => void
-  onForecastApply?: (result: ForecastResult) => void
+type FilterOption = 'all' | 'enabled' | 'disabled'
+
+export interface ForecastsViewProps {
+  forecasts: SalesForecast[]
+  salesHistory: SalesHistoryEntry[]
+  accountForecastAdjustments?: AccountForecastAdjustment[]
+  products?: ProductReference[]
+  locations?: LocationReference[]
+  onUpdateForecast?: (id: string, data: Partial<SalesForecast>) => void
+  onToggleEnabled?: (id: string, enabled: boolean) => void
+  onRecalculateForecast?: (productId: string) => void
+  // Adjustment callbacks
+  onAddAccountAdjustment?: (adjustment: Omit<ForecastAdjustment, 'id' | 'createdAt'>) => void
+  onEditAccountAdjustment?: (id: string, adjustment: Omit<ForecastAdjustment, 'id' | 'createdAt'>) => void
+  onRemoveAccountAdjustment?: (id: string) => void
 }
 
 export function ForecastsView({
   forecasts,
+  salesHistory,
+  accountForecastAdjustments = [],
   products: _products,
   locations: _locations,
-  forecastSources,
-  onUpdate,
-  onCreate,
-  onDelete,
-  // Workbench props
-  salesHistory = [],
-  blackoutDays = [],
-  forecastModels = [],
-  forecastResults = [],
-  forecastAdjustments = [],
-  horizonOptions = [
-    { horizon: 'short', days: 30, label: '30 Days' },
-    { horizon: 'medium', days: 90, label: '90 Days' },
-    { horizon: 'long', days: 180, label: '6 Months' },
-    { horizon: 'extra-long', days: 365, label: '12 Months' }
-  ],
-  detectionSettings,
-  onBlackoutChange,
-  onAdjustmentChange,
-  onForecastApply
-}: ForecastsViewExtendedProps) {
-  // Suppress unused variable warnings - these are passed for consistency but denormalized data is used
+  onUpdateForecast,
+  onToggleEnabled,
+  onRecalculateForecast,
+  onAddAccountAdjustment,
+  onEditAccountAdjustment,
+  onRemoveAccountAdjustment
+}: ForecastsViewProps) {
+  // Suppress unused variable warnings
   void _products
   void _locations
 
   const [searchQuery, setSearchQuery] = useState('')
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [editValue, setEditValue] = useState<number>(0)
-  const [workbenchForecast, setWorkbenchForecast] = useState<SalesForecast | null>(null)
+  const [filterOption, setFilterOption] = useState<FilterOption>('all')
+  const [expandedRowId, setExpandedRowId] = useState<string | null>(null)
 
-  const filteredForecasts = forecasts.filter((f) => {
-    const query = searchQuery.toLowerCase()
-    return (
-      f.sku.toLowerCase().includes(query) ||
-      f.productName.toLowerCase().includes(query) ||
-      f.locationName.toLowerCase().includes(query)
-    )
-  })
+  // View mode state
+  const [viewMode, setViewMode] = useState<'chart' | 'table'>('chart')
+  const [groupBy, setGroupBy] = useState<ForecastGroupBy>('product')
 
-  const handleStartEdit = (id: string, currentValue: number) => {
-    setEditingId(id)
-    setEditValue(currentValue)
+  // Adjustment modal state
+  const [showAdjustmentModal, setShowAdjustmentModal] = useState(false)
+  const [editingAdjustment, setEditingAdjustment] = useState<AccountForecastAdjustment | null>(null)
+
+  // Calculate stats
+  const stats = useMemo(() => {
+    const enabled = forecasts.filter(f => f.isEnabled !== false).length
+    const disabled = forecasts.length - enabled
+    return { total: forecasts.length, enabled, disabled }
+  }, [forecasts])
+
+  const filteredForecasts = useMemo(() => {
+    return forecasts.filter((f) => {
+      // Apply search filter
+      const query = searchQuery.toLowerCase()
+      const matchesSearch =
+        f.sku.toLowerCase().includes(query) ||
+        f.productName.toLowerCase().includes(query) ||
+        f.locationName.toLowerCase().includes(query)
+
+      if (!matchesSearch) return false
+
+      // Apply enabled/disabled filter
+      const isEnabled = f.isEnabled !== false
+      if (filterOption === 'enabled' && !isEnabled) return false
+      if (filterOption === 'disabled' && isEnabled) return false
+
+      return true
+    })
+  }, [forecasts, searchQuery, filterOption])
+
+  const handleToggleExpand = (id: string) => {
+    setExpandedRowId(expandedRowId === id ? null : id)
   }
 
-  const handleSaveEdit = (id: string) => {
-    onUpdate?.(id, { dailyRate: editValue })
-    setEditingId(null)
+  const handleUpdateRate = (forecastId: string, rate: number) => {
+    onUpdateForecast?.(forecastId, { manualOverride: rate || null })
   }
 
-  const handleCancelEdit = () => {
-    setEditingId(null)
+  const handleUpdateSeasonalMultipliers = (forecastId: string, multipliers: number[]) => {
+    onUpdateForecast?.(forecastId, { seasonalMultipliers: multipliers })
   }
 
-  const handleOpenWorkbench = (forecast: SalesForecast) => {
-    setWorkbenchForecast(forecast)
+  const handleUpdateTrendRate = (forecastId: string, rate: number) => {
+    onUpdateForecast?.(forecastId, { trendRate: rate })
   }
 
-  const handleCloseWorkbench = () => {
-    setWorkbenchForecast(null)
-  }
-
-  // If workbench is open, show it instead of the list
-  if (workbenchForecast) {
-    // Filter data for the selected product/location
-    const productSalesHistory = salesHistory.filter(
-      sh => sh.productId === workbenchForecast.productId &&
-            sh.locationId === workbenchForecast.locationId
-    )
-    const productBlackoutDays = blackoutDays.filter(
-      bd => bd.productId === workbenchForecast.productId &&
-            bd.locationId === workbenchForecast.locationId
-    )
-    const productAdjustments = forecastAdjustments.filter(
-      adj => adj.productId === workbenchForecast.productId &&
-             adj.locationId === workbenchForecast.locationId
-    )
-    const productResults = forecastResults.filter(
-      fr => fr.productId === workbenchForecast.productId &&
-            fr.locationId === workbenchForecast.locationId
-    )
-
-    return (
-      <ForecastingWorkbench
-        productId={workbenchForecast.productId}
-        productName={workbenchForecast.productName}
-        sku={workbenchForecast.sku}
-        locationId={workbenchForecast.locationId}
-        locationName={workbenchForecast.locationName}
-        salesHistory={productSalesHistory}
-        blackoutDays={productBlackoutDays}
-        modelConfigs={forecastModels}
-        forecastResults={productResults}
-        adjustments={productAdjustments}
-        horizonOptions={horizonOptions}
-        detectionSettings={detectionSettings || {
-          method: 'z-score',
-          zScoreThreshold: 2.5,
-          dipThreshold: -2.5,
-          spikeThreshold: 2.5,
-          minHistoryDays: 14,
-          autoExcludeDips: true,
-          autoExcludeStockouts: true,
-          flagSpikesForReview: true
-        }}
-        onBlackoutChange={onBlackoutChange}
-        onAdjustmentChange={onAdjustmentChange}
-        onForecastApply={onForecastApply}
-        onBack={handleCloseWorkbench}
-      />
-    )
+  const handleApply = (forecastId: string) => {
+    onRecalculateForecast?.(forecastId)
   }
 
   return (
     <div className="space-y-4">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      {/* Header with View Toggle */}
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div>
           <h2 className="text-lg font-medium text-slate-900 dark:text-white">Sales Forecasts</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Expected daily sales rates used to calculate replenishment needs
+            {viewMode === 'chart'
+              ? 'Click a row to expand and adjust forecast settings.'
+              : 'View forecast data in tabular format with grouping options.'
+            }
           </p>
         </div>
-        <button
-          onClick={onCreate}
-          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500"
-        >
-          <Plus className="h-4 w-4" />
-          Add Forecast
-        </button>
-      </div>
 
-      {/* Search */}
-      <div className="relative max-w-md">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-        <input
-          type="text"
-          placeholder="Search by SKU, product, or location..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-10 pr-4 text-sm placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
-        />
-      </div>
-
-      {/* Forecasts Table */}
-      <div className="rounded-xl border border-slate-200 bg-white overflow-hidden dark:border-slate-700 dark:bg-slate-800">
-        {filteredForecasts.length === 0 ? (
-          <div className="p-8 text-center">
-            <p className="text-slate-500 dark:text-slate-400">
-              {forecasts.length === 0
-                ? 'No forecasts configured yet.'
-                : 'No forecasts match your search.'}
-            </p>
-            {forecasts.length === 0 && (
-              <button
-                onClick={onCreate}
-                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500"
-              >
-                <Plus className="h-4 w-4" />
-                Add Your First Forecast
-              </button>
-            )}
+        {/* View Toggle & Grouping */}
+        <div className="flex items-center gap-3">
+          {/* View Mode Toggle */}
+          <div className="flex items-center rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-0.5">
+            <button
+              onClick={() => setViewMode('chart')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                viewMode === 'chart'
+                  ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <LayoutList className="h-4 w-4" />
+              <span className="hidden sm:inline">Chart</span>
+            </button>
+            <button
+              onClick={() => setViewMode('table')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                viewMode === 'table'
+                  ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Table2 className="h-4 w-4" />
+              <span className="hidden sm:inline">Table</span>
+            </button>
           </div>
+
+          {/* Grouping Dropdown (only in table mode) */}
+          {viewMode === 'table' && (
+            <select
+              value={groupBy}
+              onChange={(e) => setGroupBy(e.target.value as ForecastGroupBy)}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+            >
+              <option value="product">Group by Product</option>
+              <option value="month">Group by Month</option>
+              <option value="week">Group by Week</option>
+            </select>
+          )}
+        </div>
+      </div>
+
+      {/* Forecast Adjustments Section */}
+      <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <Building2 className="h-4 w-4 text-indigo-500" />
+            <h3 className="text-sm font-medium text-slate-700 dark:text-slate-300">
+              Forecast Adjustments
+            </h3>
+            <span className="text-xs text-slate-500">
+              (Apply to all products)
+            </span>
+          </div>
+          <button
+            onClick={() => {
+              setEditingAdjustment(null)
+              setShowAdjustmentModal(true)
+            }}
+            className="flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add
+          </button>
+        </div>
+
+        <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
+          Adjustments affect all product forecasts. Override per-product in the expanded row below.
+        </p>
+
+        {/* Adjustments List */}
+        {accountForecastAdjustments.length === 0 ? (
+          <p className="text-sm text-slate-500 dark:text-slate-400 text-center py-4 border border-dashed border-slate-200 dark:border-slate-700 rounded-lg">
+            No account-wide adjustments set.
+          </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/50">
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Product
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Location
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Daily Rate
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Weekly
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Source
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Confidence
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Seasonal
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
-                {filteredForecasts.map((forecast) => (
-                  <tr key={forecast.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                    <td className="px-4 py-3">
-                      <div>
-                        <p className="font-medium text-slate-900 dark:text-white text-sm">
-                          {forecast.productName}
-                        </p>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
-                          {forecast.sku}
-                        </p>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-slate-700 dark:text-slate-300">
-                      {forecast.locationName}
-                    </td>
-                    <td className="px-4 py-3">
-                      {editingId === forecast.id ? (
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="number"
-                            value={editValue}
-                            onChange={(e) => setEditValue(parseInt(e.target.value) || 0)}
-                            className="w-20 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-700 dark:text-white"
-                            autoFocus
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') handleSaveEdit(forecast.id)
-                              if (e.key === 'Escape') handleCancelEdit()
-                            }}
-                          />
-                          <button
-                            onClick={() => handleSaveEdit(forecast.id)}
-                            className="text-xs text-indigo-600 hover:text-indigo-500 dark:text-indigo-400"
-                          >
-                            Save
-                          </button>
-                          <button
-                            onClick={handleCancelEdit}
-                            className="text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400"
-                          >
-                            Cancel
-                          </button>
-                        </div>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {accountForecastAdjustments.map((adjustment) => {
+              const formatDateRange = (start: string, end: string) => {
+                const s = new Date(start + 'T00:00:00')
+                const e = new Date(end + 'T00:00:00')
+                return `${s.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${e.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
+              }
+
+              const formatMultiplier = (multiplier?: number) => {
+                if (multiplier === undefined) return null
+                const percent = Math.round((multiplier - 1) * 100)
+                if (percent > 0) return `+${percent}%`
+                if (percent < 0) return `${percent}%`
+                return '0%'
+              }
+
+              return (
+                <div
+                  key={adjustment.id}
+                  className="relative p-3 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg group"
+                >
+                  <div className="flex items-start gap-2">
+                    <div className="mt-0.5">
+                      {adjustment.effect === 'multiply' ? (
+                        <TrendingUp className="h-4 w-4 text-amber-500" />
                       ) : (
-                        <button
-                          onClick={() => handleStartEdit(forecast.id, forecast.dailyRate)}
-                          className="text-sm font-medium text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400"
-                        >
-                          {forecast.dailyRate} units/day
-                        </button>
+                        <Ban className="h-4 w-4 text-slate-400" />
                       )}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-slate-700 dark:text-slate-300">
-                      {forecast.weeklyRate} units
-                    </td>
-                    <td className="px-4 py-3 text-sm text-slate-500 dark:text-slate-400 capitalize">
-                      {forecastSources.find((s) => s.id === forecast.source)?.label || forecast.source}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium capitalize ${
-                          confidenceStyles[forecast.confidence]
-                        }`}
-                      >
-                        {forecast.confidence}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      {forecast.seasonalMultipliers.length > 0 ? (
-                        <div className="flex flex-wrap gap-1">
-                          {forecast.seasonalMultipliers.map((sm) => (
-                            <span
-                              key={sm.month}
-                              className="inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600 dark:bg-slate-700 dark:text-slate-400"
-                            >
-                              M{sm.month}: {sm.multiplier}x
-                            </span>
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="text-xs text-slate-400">—</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <button
-                          onClick={() => handleOpenWorkbench(forecast)}
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-900/30 dark:hover:text-indigo-400"
-                          title="Open Forecast Builder"
-                        >
-                          <BarChart3 className="h-4 w-4" />
-                        </button>
-                        <button
-                          onClick={() => handleStartEdit(forecast.id, forecast.dailyRate)}
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-700 dark:hover:text-slate-300"
-                          title="Quick Edit"
-                        >
-                          <Edit2 className="h-4 w-4" />
-                        </button>
-                        <button
-                          onClick={() => onDelete?.(forecast.id)}
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/30 dark:hover:text-red-400"
-                          title="Delete"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate">
+                        {adjustment.name}
+                      </p>
+                      <div className="flex items-center gap-1.5 mt-1 text-xs text-slate-500">
+                        <Calendar className="h-3 w-3" />
+                        <span>{formatDateRange(adjustment.startDate, adjustment.endDate)}</span>
+                        {adjustment.isRecurring && <span className="text-slate-400">(yearly)</span>}
                       </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                      <div className="mt-1">
+                        {adjustment.effect === 'exclude' ? (
+                          <span className="text-xs text-slate-500">Exclude from history</span>
+                        ) : (
+                          <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                            Multiply: {formatMultiplier(adjustment.multiplier)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  {/* Actions (visible on hover) */}
+                  <div className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button
+                      onClick={() => {
+                        setEditingAdjustment(adjustment)
+                        setShowAdjustmentModal(true)
+                      }}
+                      className="p-1 text-slate-400 hover:text-indigo-600 rounded hover:bg-white dark:hover:bg-slate-700"
+                      title="Edit"
+                    >
+                      <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                      </svg>
+                    </button>
+                    <button
+                      onClick={() => onRemoveAccountAdjustment?.(adjustment.id)}
+                      className="p-1 text-slate-400 hover:text-red-500 rounded hover:bg-white dark:hover:bg-slate-700"
+                      title="Remove"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )
+            })}
           </div>
         )}
       </div>
+
+      {/* Adjustment Modal */}
+      <ForecastAdjustmentModal
+        isOpen={showAdjustmentModal}
+        onClose={() => {
+          setShowAdjustmentModal(false)
+          setEditingAdjustment(null)
+        }}
+        onSave={(adjustment) => {
+          if (editingAdjustment) {
+            onEditAccountAdjustment?.(editingAdjustment.id, adjustment)
+          } else {
+            onAddAccountAdjustment?.(adjustment)
+          }
+        }}
+        existingAdjustment={editingAdjustment ?? undefined}
+        mode="account"
+      />
+
+      {/* Table View */}
+      {viewMode === 'table' && (
+        <ForecastTableView
+          forecasts={filteredForecasts}
+          groupBy={groupBy}
+        />
+      )}
+
+      {/* Chart/List View */}
+      {viewMode === 'chart' && (
+        <>
+          {/* Search and Filter */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative max-w-md flex-1">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search by SKU, product, or location..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-10 pr-4 text-sm placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <Filter className="h-4 w-4 text-slate-400" />
+              <select
+                value={filterOption}
+                onChange={(e) => setFilterOption(e.target.value as FilterOption)}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+              >
+                <option value="all">All ({stats.total})</option>
+                <option value="enabled">Enabled ({stats.enabled})</option>
+                <option value="disabled">Disabled ({stats.disabled})</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Forecasts Table */}
+          <div className="rounded-xl border border-slate-200 bg-white overflow-hidden dark:border-slate-700 dark:bg-slate-800">
+            {filteredForecasts.length === 0 ? (
+              <div className="p-8 text-center">
+                <p className="text-slate-500 dark:text-slate-400">
+                  {forecasts.length === 0
+                    ? 'No products with sales history found.'
+                    : 'No forecasts match your filters.'}
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/50">
+                      <th className="px-4 py-3 text-center text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 w-10">
+                        {/* Expand icon */}
+                      </th>
+                      <th className="px-4 py-3 text-center text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400 w-16">
+                        Active
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Product
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Location
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Daily Rate
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Confidence
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Seasonal
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
+                    {filteredForecasts.map((forecast) => {
+                      const isEnabled = forecast.isEnabled !== false
+                      const isExpanded = expandedRowId === forecast.id
+                      const hasSeasonalAdjustments = forecast.seasonalMultipliers?.some(m => m !== 1)
+                      const hasTrend = forecast.trendRate !== 0
+
+                      return (
+                        <React.Fragment key={forecast.id}>
+                          {/* Main Row */}
+                          <tr
+                            className={`cursor-pointer transition-colors ${
+                              isExpanded
+                                ? 'bg-slate-100 dark:bg-slate-700/50'
+                                : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                            } ${!isEnabled ? 'opacity-50' : ''}`}
+                            onClick={() => handleToggleExpand(forecast.id)}
+                          >
+                            {/* Expand Icon */}
+                            <td className="px-4 py-3 text-center">
+                              {isExpanded ? (
+                                <ChevronDown className="h-4 w-4 text-slate-400 mx-auto" />
+                              ) : (
+                                <ChevronRight className="h-4 w-4 text-slate-400 mx-auto" />
+                              )}
+                            </td>
+                            {/* Toggle Switch */}
+                            <td className="px-4 py-3 text-center" onClick={(e) => e.stopPropagation()}>
+                              <button
+                                onClick={() => onToggleEnabled?.(forecast.id, !isEnabled)}
+                                className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 ${
+                                  isEnabled ? 'bg-indigo-600' : 'bg-slate-200 dark:bg-slate-600'
+                                }`}
+                                role="switch"
+                                aria-checked={isEnabled}
+                              >
+                                <span
+                                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                                    isEnabled ? 'translate-x-4' : 'translate-x-0'
+                                  }`}
+                                />
+                              </button>
+                            </td>
+                            <td className="px-4 py-3">
+                              <div>
+                                <p className="font-medium text-slate-900 dark:text-white text-sm">
+                                  {forecast.productName}
+                                </p>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+                                  {forecast.sku}
+                                </p>
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 text-sm text-slate-700 dark:text-slate-300">
+                              {forecast.locationName}
+                            </td>
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-sm font-medium text-slate-900 dark:text-white">
+                                  {forecast.manualOverride ?? forecast.dailyRate}
+                                </span>
+                                <span className="text-xs text-slate-500">units/day</span>
+                                {forecast.manualOverride && (
+                                  <span className="text-xs text-indigo-600 dark:text-indigo-400">(override)</span>
+                                )}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3">
+                              <span
+                                className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium capitalize ${
+                                  confidenceStyles[forecast.confidence]
+                                }`}
+                              >
+                                {forecast.confidence}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-1.5">
+                                {hasSeasonalAdjustments && (
+                                  <span className="inline-flex items-center rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400">
+                                    Seasonal
+                                  </span>
+                                )}
+                                {hasTrend && (
+                                  <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                                    forecast.trendRate > 0
+                                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
+                                      : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+                                  }`}>
+                                    {forecast.trendRate > 0 ? '+' : ''}{(forecast.trendRate * 100).toFixed(0)}%
+                                  </span>
+                                )}
+                                {!hasSeasonalAdjustments && !hasTrend && (
+                                  <span className="text-xs text-slate-400">Flat</span>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+
+                          {/* Expanded Row */}
+                          {isExpanded && (
+                            <tr>
+                              <td colSpan={7} className="p-0">
+                                <ForecastRowExpanded
+                                  forecast={forecast}
+                                  salesHistory={salesHistory}
+                                  accountForecastAdjustments={accountForecastAdjustments}
+                                  onClose={() => setExpandedRowId(null)}
+                                  onUpdateRate={(rate) => handleUpdateRate(forecast.id, rate)}
+                                  onUpdateSeasonalMultipliers={(multipliers) => handleUpdateSeasonalMultipliers(forecast.id, multipliers)}
+                                  onUpdateTrendRate={(rate) => handleUpdateTrendRate(forecast.id, rate)}
+                                  onApply={() => handleApply(forecast.id)}
+                                />
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* Summary Footer */}
+          <div className="flex items-center justify-between text-sm text-slate-500 dark:text-slate-400">
+            <span>
+              {stats.total} products • {stats.enabled} enabled • {stats.disabled} disabled
+            </span>
+            {stats.disabled > 0 && filterOption !== 'disabled' && (
+              <button
+                onClick={() => setFilterOption('disabled')}
+                className="text-indigo-600 hover:text-indigo-500 dark:text-indigo-400"
+              >
+                Show disabled
+              </button>
+            )}
+          </div>
+        </>
+      )}
     </div>
   )
 }

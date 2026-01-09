@@ -8,12 +8,9 @@ import type {
   UrgencyOption,
   SalesForecast,
   SalesHistoryEntry,
-  BlackoutDay,
-  ForecastModelConfig,
-  ForecastResult,
+  AccountForecastAdjustment,
   ForecastAdjustment,
-  ForecastHorizonOption,
-  AnomalyDetectionSettings,
+  ShippingRoute,
 } from '@/../product/sections/inventory-intelligence/types'
 import { InventoryIntelligenceView } from './components/InventoryIntelligenceView'
 import { SuggestionDetail } from './components/SuggestionDetail'
@@ -42,41 +39,16 @@ export default function InventoryIntelligencePreview({
     data.poSuggestions as ReplenishmentSuggestion[]
   )
 
-  // Forecasting state
-  const [forecasts] = useState<SalesForecast[]>(
+  // Simplified forecasting state
+  const [forecasts, setForecasts] = useState<SalesForecast[]>(
     (data.forecasts || []) as SalesForecast[]
   )
   const [salesHistory] = useState<SalesHistoryEntry[]>(
     (data.salesHistory || []) as SalesHistoryEntry[]
   )
-  const [blackoutDays, setBlackoutDays] = useState<BlackoutDay[]>(
-    (data.blackoutDays || []) as BlackoutDay[]
+  const [accountForecastAdjustments, setAccountForecastAdjustments] = useState<AccountForecastAdjustment[]>(
+    ((data as { accountForecastAdjustments?: AccountForecastAdjustment[] }).accountForecastAdjustments || []) as AccountForecastAdjustment[]
   )
-  const [forecastModels] = useState<ForecastModelConfig[]>(
-    (data.forecastModels || []) as ForecastModelConfig[]
-  )
-  const [forecastResults] = useState<ForecastResult[]>(
-    (data.forecastResults || []) as ForecastResult[]
-  )
-  const [forecastAdjustments, setForecastAdjustments] = useState<ForecastAdjustment[]>(
-    (data.forecastAdjustments || []) as ForecastAdjustment[]
-  )
-  const horizonOptions: ForecastHorizonOption[] = (data.horizonOptions || [
-    { horizon: 'short', days: 30, label: '30 Days' },
-    { horizon: 'medium', days: 90, label: '90 Days' },
-    { horizon: 'long', days: 180, label: '6 Months' },
-    { horizon: 'extra-long', days: 365, label: '12 Months' }
-  ]) as ForecastHorizonOption[]
-  const detectionSettings: AnomalyDetectionSettings = (data.detectionSettings || {
-    method: 'z-score',
-    zScoreThreshold: 2.5,
-    dipThreshold: -2.5,
-    spikeThreshold: 2.5,
-    minHistoryDays: 14,
-    autoExcludeDips: true,
-    autoExcludeStockouts: true,
-    flagSpikesForReview: true
-  }) as AnomalyDetectionSettings
 
   // Suggestion handlers
   const handleViewSuggestionDetail = (id: string) => {
@@ -89,26 +61,22 @@ export default function InventoryIntelligencePreview({
   }
 
   const handleAcceptTransferSuggestion = (id: string) => {
-    // Mark as accepted
     setTransferSuggestions(
       transferSuggestions.map((s) =>
         s.id === id ? { ...s, status: 'accepted', acceptedAt: new Date().toISOString() } : s
       )
     )
-    // Navigate to transfer form if callback provided
     if (onNavigateToTransfer) {
       onNavigateToTransfer(id)
     }
   }
 
   const handleAcceptPOSuggestion = (id: string) => {
-    // Mark as accepted
     setPOSuggestions(
       poSuggestions.map((s) =>
         s.id === id ? { ...s, status: 'accepted', acceptedAt: new Date().toISOString() } : s
       )
     )
-    // Navigate to PO form if callback provided
     if (onNavigateToPO) {
       onNavigateToPO(id)
     }
@@ -131,8 +99,44 @@ export default function InventoryIntelligencePreview({
   }
 
   const handleRefreshSuggestions = () => {
-    // In a real app, this would trigger a recalculation
     console.log('Refreshing suggestions...')
+  }
+
+  // Forecast handlers
+  const handleToggleForecastEnabled = (id: string, enabled: boolean) => {
+    setForecasts(forecasts.map(f =>
+      f.id === id ? { ...f, isEnabled: enabled } : f
+    ))
+  }
+
+  const handleUpdateForecast = (id: string, updates: Partial<SalesForecast>) => {
+    setForecasts(forecasts.map(f =>
+      f.id === id ? { ...f, ...updates } : f
+    ))
+  }
+
+  const handleRecalculateForecast = (productId: string) => {
+    console.log('Recalculating forecast for product:', productId)
+  }
+
+  // Account Forecast Adjustment handlers
+  const handleAddAccountAdjustment = (adjustment: Omit<ForecastAdjustment, 'id' | 'createdAt'>) => {
+    const newAdjustment: AccountForecastAdjustment = {
+      id: `afa-${Date.now()}`,
+      ...adjustment,
+      createdAt: new Date().toISOString()
+    }
+    setAccountForecastAdjustments([...accountForecastAdjustments, newAdjustment])
+  }
+
+  const handleEditAccountAdjustment = (id: string, adjustment: Omit<ForecastAdjustment, 'id' | 'createdAt'>) => {
+    setAccountForecastAdjustments(accountForecastAdjustments.map(a =>
+      a.id === id ? { ...a, ...adjustment } : a
+    ))
+  }
+
+  const handleRemoveAccountAdjustment = (id: string) => {
+    setAccountForecastAdjustments(accountForecastAdjustments.filter(a => a.id !== id))
   }
 
   return (
@@ -144,6 +148,7 @@ export default function InventoryIntelligencePreview({
         transferSuggestions={transferSuggestions.filter((s) => s.status === 'pending')}
         poSuggestions={poSuggestions.filter((s) => s.status === 'pending')}
         locations={data.locations}
+        routes={(data.routes || []) as ShippingRoute[]}
         urgencyOptions={data.urgencyOptions as UrgencyOption[]}
         onAcceptTransferSuggestion={handleAcceptTransferSuggestion}
         onAcceptPOSuggestion={handleAcceptPOSuggestion}
@@ -153,21 +158,15 @@ export default function InventoryIntelligencePreview({
         onRefreshSuggestions={handleRefreshSuggestions}
         // Forecasting props
         forecasts={forecasts}
-        products={data.products || []}
-        allLocations={data.allLocations || []}
-        forecastSources={data.forecastSources || []}
-        onCreateForecast={() => console.log('Create forecast')}
-        onDeleteForecast={(id) => console.log('Delete forecast', id)}
         salesHistory={salesHistory}
-        blackoutDays={blackoutDays}
-        forecastModels={forecastModels}
-        forecastResults={forecastResults}
-        forecastAdjustments={forecastAdjustments}
-        horizonOptions={horizonOptions}
-        detectionSettings={detectionSettings}
-        onBlackoutChange={setBlackoutDays}
-        onAdjustmentChange={setForecastAdjustments}
-        onForecastApply={(result) => console.log('Apply forecast', result)}
+        accountForecastAdjustments={accountForecastAdjustments}
+        products={data.products || []}
+        onUpdateForecast={handleUpdateForecast}
+        onToggleEnabled={handleToggleForecastEnabled}
+        onRecalculateForecast={handleRecalculateForecast}
+        onAddAccountAdjustment={handleAddAccountAdjustment}
+        onEditAccountAdjustment={handleEditAccountAdjustment}
+        onRemoveAccountAdjustment={handleRemoveAccountAdjustment}
       />
 
       {/* Suggestion Detail Modal */}

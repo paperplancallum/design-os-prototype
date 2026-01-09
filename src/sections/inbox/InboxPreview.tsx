@@ -4,8 +4,22 @@ import { InboxView } from './components/InboxView'
 import type { InboxMessage, InboxSummary } from '@/../product/sections/inbox/types'
 import type { Supplier, POStatusOption } from '@/../product/sections/purchase-orders/types'
 
-export default function InboxPreview() {
-  const [messages, setMessages] = useState<InboxMessage[]>(data.inboxMessages as InboxMessage[])
+interface InboxPreviewProps {
+  onNavigateToPO?: (poId: string) => void
+  onNavigateToTransfer?: (transferId: string) => void
+}
+
+export default function InboxPreview({
+  onNavigateToPO,
+  onNavigateToTransfer,
+}: InboxPreviewProps) {
+  // Initialize messages with isCleared: false for any that don't have it
+  const [messages, setMessages] = useState<InboxMessage[]>(
+    (data.inboxMessages as InboxMessage[]).map(msg => ({
+      ...msg,
+      isCleared: msg.isCleared ?? false,
+    }))
+  )
 
   const handleMarkRead = (messageId: string) => {
     setMessages(prev =>
@@ -25,12 +39,21 @@ export default function InboxPreview() {
     console.log('Mark as unread:', messageId)
   }
 
-  // Calculate summary from current state (exclude internal notes - they belong in entity views)
-  const externalMessages = messages.filter(m => m.direction !== 'note')
+  const handleClearMessage = (messageId: string) => {
+    setMessages(prev =>
+      prev.map(msg =>
+        msg.messageId === messageId ? { ...msg, isCleared: true } : msg
+      )
+    )
+    console.log('Clear message:', messageId)
+  }
+
+  // Calculate summary from current state - only inbound messages that haven't been cleared
+  const inboxMessages = messages.filter(m => m.direction === 'inbound' && !m.isCleared)
   const summary: InboxSummary = {
-    totalMessages: externalMessages.length,
-    unreadCount: externalMessages.filter(m => !m.isRead).length,
-    awaitingReply: externalMessages.filter(m => m.direction === 'inbound' && !m.isRead).length,
+    totalMessages: inboxMessages.length,
+    unreadCount: inboxMessages.filter(m => !m.isRead).length,
+    awaitingReply: inboxMessages.filter(m => !m.isRead).length,
   }
 
   return (
@@ -39,10 +62,11 @@ export default function InboxPreview() {
       summary={summary}
       suppliers={data.suppliers as Supplier[]}
       poStatuses={data.poStatuses as POStatusOption[]}
-      onViewPO={(poId) => console.log('View PO:', poId)}
-      onViewTransfer={(transferId) => console.log('View Transfer:', transferId)}
+      onViewPO={(poId) => onNavigateToPO?.(poId)}
+      onViewTransfer={(transferId) => onNavigateToTransfer?.(transferId)}
       onMarkRead={handleMarkRead}
       onMarkUnread={handleMarkUnread}
+      onClearMessage={handleClearMessage}
     />
   )
 }

@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import type { InboxViewProps, MessageTypeFilter, InboxSourceType } from '@/../product/sections/inbox/types'
+import type { InboxViewProps, InboxSourceType } from '@/../product/sections/inbox/types'
 import { InboxSummaryCards } from './InboxSummaryCards'
 import { InboxRow } from './InboxRow'
 
@@ -24,12 +24,6 @@ const ChevronDownIcon = () => (
   </svg>
 )
 
-const typeFilterOptions: { id: MessageTypeFilter; label: string }[] = [
-  { id: 'all', label: 'All Messages' },
-  { id: 'inbound', label: 'Received' },
-  { id: 'outbound', label: 'Sent' },
-]
-
 const sourceFilterOptions: { id: SourceTypeFilter; label: string }[] = [
   { id: 'all', label: 'All Sources' },
   { id: 'purchase-order', label: 'Purchase Orders' },
@@ -40,31 +34,29 @@ export function InboxView({
   messages,
   summary,
   suppliers,
-  poStatuses,
   onViewPO,
   onViewTransfer,
   onMarkRead,
   onMarkUnread,
+  onClearMessage,
 }: InboxViewProps) {
   const [searchQuery, setSearchQuery] = useState('')
-  const [typeFilter, setTypeFilter] = useState<MessageTypeFilter>('all')
   const [sourceFilter, setSourceFilter] = useState<SourceTypeFilter>('all')
   const [supplierFilter, setSupplierFilter] = useState<string>('all')
   const [expandedId, setExpandedId] = useState<string | null>(null)
-  const [showTypeDropdown, setShowTypeDropdown] = useState(false)
   const [showSourceDropdown, setShowSourceDropdown] = useState(false)
   const [showSupplierDropdown, setShowSupplierDropdown] = useState(false)
 
-  // Filter messages
+  // Filter messages - inbox only shows inbound messages that haven't been cleared
   const filteredMessages = useMemo(() => {
     return messages.filter(msg => {
-      // Exclude internal notes - they belong in entity detail views, not inbox
-      if (msg.direction === 'note') {
+      // Inbox only shows inbound messages (received from suppliers/agents)
+      if (msg.direction !== 'inbound') {
         return false
       }
 
-      // Type filter
-      if (typeFilter !== 'all' && msg.direction !== typeFilter) {
+      // Exclude cleared messages
+      if (msg.isCleared) {
         return false
       }
 
@@ -93,9 +85,8 @@ export function InboxView({
 
       return true
     })
-  }, [messages, typeFilter, sourceFilter, supplierFilter, searchQuery])
+  }, [messages, sourceFilter, supplierFilter, searchQuery])
 
-  const activeTypeLabel = typeFilterOptions.find(t => t.id === typeFilter)?.label || 'All Messages'
   const activeSourceLabel = sourceFilterOptions.find(s => s.id === sourceFilter)?.label || 'All Sources'
   const activeSupplierLabel = supplierFilter === 'all'
     ? 'All Suppliers'
@@ -140,53 +131,11 @@ export function InboxView({
           </div>
 
           <div className="flex items-center gap-3">
-            {/* Type Filter */}
-            <div className="relative">
-              <button
-                onClick={() => {
-                  setShowTypeDropdown(!showTypeDropdown)
-                  setShowSourceDropdown(false)
-                  setShowSupplierDropdown(false)
-                }}
-                className="inline-flex items-center gap-2 px-3 py-2 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-600"
-              >
-                {activeTypeLabel}
-                <ChevronDownIcon />
-              </button>
-              {showTypeDropdown && (
-                <>
-                  <div
-                    className="fixed inset-0 z-10"
-                    onClick={() => setShowTypeDropdown(false)}
-                  />
-                  <div className="absolute left-0 top-full mt-1 z-20 bg-white dark:bg-slate-800 rounded-lg shadow-lg border border-slate-200 dark:border-slate-700 py-1 min-w-[160px]">
-                    {typeFilterOptions.map(option => (
-                      <button
-                        key={option.id}
-                        onClick={() => {
-                          setTypeFilter(option.id)
-                          setShowTypeDropdown(false)
-                        }}
-                        className={`w-full px-3 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-700 ${
-                          option.id === typeFilter
-                            ? 'text-indigo-600 dark:text-indigo-400 font-medium'
-                            : 'text-slate-700 dark:text-slate-300'
-                        }`}
-                      >
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-
             {/* Source Filter */}
             <div className="relative">
               <button
                 onClick={() => {
                   setShowSourceDropdown(!showSourceDropdown)
-                  setShowTypeDropdown(false)
                   setShowSupplierDropdown(false)
                 }}
                 className="inline-flex items-center gap-2 px-3 py-2 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-600"
@@ -231,7 +180,6 @@ export function InboxView({
               <button
                 onClick={() => {
                   setShowSupplierDropdown(!showSupplierDropdown)
-                  setShowTypeDropdown(false)
                   setShowSourceDropdown(false)
                 }}
                 className="inline-flex items-center gap-2 px-3 py-2 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-600"
@@ -305,12 +253,13 @@ export function InboxView({
                     onViewTransfer={() => message.transferId && onViewTransfer?.(message.transferId)}
                     onMarkRead={() => onMarkRead?.(message.messageId)}
                     onMarkUnread={() => onMarkUnread?.(message.messageId)}
+                    onClear={() => onClearMessage?.(message.messageId)}
                   />
                 ))}
               </div>
               <div className="px-4 py-3 border-t border-slate-200 dark:border-slate-700">
                 <p className="text-sm text-slate-500 dark:text-slate-400">
-                  Showing {filteredMessages.length} of {messages.filter(m => m.direction !== 'note').length} messages
+                  Showing {filteredMessages.length} of {messages.filter(m => m.direction === 'inbound' && !m.isCleared).length} messages
                 </p>
               </div>
             </>
@@ -321,9 +270,9 @@ export function InboxView({
                 No messages found
               </p>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                {searchQuery || typeFilter !== 'all' || sourceFilter !== 'all' || supplierFilter !== 'all'
+                {searchQuery || sourceFilter !== 'all' || supplierFilter !== 'all'
                   ? 'Try adjusting your filters'
-                  : 'Messages from purchase orders and shipping agents will appear here'}
+                  : 'Messages from suppliers and shipping agents will appear here'}
               </p>
             </div>
           )}

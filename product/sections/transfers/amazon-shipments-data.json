@@ -1,0 +1,378 @@
+{
+  "shipments": [
+    {
+      "shipmentId": "FBA17ABC1234",
+      "shipmentConfirmationId": "SHIP-2024-001",
+      "shipmentName": "Q1 Restocking - Vitamins",
+      "inboundType": "FBA",
+      "status": "RECEIVING",
+      "createdDate": "2024-01-15T08:00:00Z",
+      "lastUpdatedDate": "2024-01-22T14:30:00Z",
+      "destinationFulfillmentCenterId": "PHX7",
+      "destinationAddress": {
+        "name": "Amazon.com Services LLC",
+        "addressLine1": "6835 W Buckeye Rd",
+        "city": "Phoenix",
+        "stateOrRegion": "AZ",
+        "postalCode": "85043",
+        "countryCode": "US"
+      },
+      "shipmentType": "LTL",
+      "carrierName": "USFREIGHT",
+      "trackingIds": ["PRO123456789"],
+      "boxCount": 24,
+      "estimatedBoxContentsFee": 0,
+      "deliveryWindow": {
+        "start": "2024-01-22T08:00:00Z",
+        "end": "2024-01-22T16:00:00Z"
+      },
+      "freightReadyDate": "2024-01-18T00:00:00Z",
+      "labelsPrepType": "SELLER_LABEL",
+      "areCasesRequired": true,
+      "totalUnits": 2400,
+      "totalSkus": 4,
+      "items": [
+        {
+          "sellerSku": "VIT-D3-5000",
+          "fnSku": "X001ABC123",
+          "asin": "B08XYZ1234",
+          "productName": "Vitamin D3 5000 IU - 120 Softgels",
+          "quantityShipped": 600,
+          "quantityReceived": 598,
+          "quantityInCase": 24,
+          "prepDetailsList": ["Polybagging"]
+        },
+        {
+          "sellerSku": "VIT-C-1000",
+          "fnSku": "X001DEF456",
+          "asin": "B08XYZ5678",
+          "productName": "Vitamin C 1000mg - 180 Tablets",
+          "quantityShipped": 800,
+          "quantityReceived": 800,
+          "quantityInCase": 32,
+          "prepDetailsList": ["Polybagging"]
+        },
+        {
+          "sellerSku": "OMEGA3-1200",
+          "fnSku": "X001GHI789",
+          "asin": "B08XYZ9012",
+          "productName": "Omega-3 Fish Oil 1200mg - 200 Softgels",
+          "quantityShipped": 500,
+          "quantityReceived": 450,
+          "quantityInCase": 20,
+          "prepDetailsList": ["Polybagging", "Bubble Wrap"]
+        },
+        {
+          "sellerSku": "ZINC-50MG",
+          "fnSku": "X001JKL012",
+          "asin": "B08XYZ3456",
+          "productName": "Zinc 50mg - 100 Tablets",
+          "quantityShipped": 500,
+          "quantityReceived": 0,
+          "quantityInCase": 25,
+          "prepDetailsList": []
+        }
+      ],
+      "linkedTransferId": "trf-003"
+    },
+    {
+      "shipmentId": "FBA17DEF5678",
+      "shipmentConfirmationId": "SHIP-2024-002",
+      "shipmentName": "Electronics Restock Feb",
+      "inboundType": "FBA",
+      "status": "IN_TRANSIT",
+      "createdDate": "2024-02-01T10:00:00Z",
+      "lastUpdatedDate": "2024-02-05T09:15:00Z",
+      "destinationFulfillmentCenterId": "ONT8",
+      "destinationAddress": {
+        "name": "Amazon.com Services LLC",
+        "addressLine1": "2020 E Central Ave",
+        "city": "San Bernardino",
+        "stateOrRegion": "CA",
+        "postalCode": "92408",
+        "countryCode": "US"
+      },
+      "shipmentType": "SP",
+      "carrierName": "UPS",
+      "trackingIds": ["1Z999AA10123456784", "1Z999AA10123456785", "1Z999AA10123456786"],
+      "boxCount": 12,
+      "estimatedBoxContentsFee": 0,
+      "labelsPrepType": "SELLER_LABEL",
+      "areCasesRequired": false,
+      "totalUnits": 360,
+      "totalSkus": 3,
+      "items": [
+        {
+          "sellerSku": "USB-C-CABLE-6FT",
+          "fnSku": "X002ABC123",
+          "asin": "B09ABC1234",
+          "productName": "USB-C to USB-C Cable 6ft - 2 Pack",
+          "quantityShipped": 200,
+          "quantityReceived": 0,
+          "quantityInCase": 50,
+          "prepDetailsList": []
+        },
+        {
+          "sellerSku": "PHONE-STAND-ADJ",
+          "fnSku": "X002DEF456",
+          "asin": "B09DEF5678",
+          "productName": "Adjustable Phone Stand - Silver",
+          "quantityShipped": 100,
+          "quantityReceived": 0,
+          "quantityInCase": 25,
+          "prepDetailsList": ["Bubble Wrap"]
+        },
+        {
+          "sellerSku": "WIRELESS-CHARGER",
+          "fnSku": "X002GHI789",
+          "asin": "B09GHI9012",
+          "productName": "15W Wireless Charger Pad",
+          "quantityShipped": 60,
+          "quantityReceived": 0,
+          "quantityInCase": 12,
+          "prepDetailsList": ["Polybagging"]
+        }
+      ]
+    },
+    {
+      "shipmentId": "FBA17GHI9012",
+      "shipmentConfirmationId": "SHIP-2024-003",
+      "shipmentName": "Home Goods Spring Launch",
+      "inboundType": "AWD",
+      "status": "READY_TO_SHIP",
+      "createdDate": "2024-02-08T14:00:00Z",
+      "lastUpdatedDate": "2024-02-10T11:45:00Z",
+      "destinationFulfillmentCenterId": "DFW7",
+      "destinationAddress": {
+        "name": "Amazon.com Services LLC",
+        "addressLine1": "700 Westport Pkwy",
+        "city": "Fort Worth",
+        "stateOrRegion": "TX",
+        "postalCode": "76177",
+        "countryCode": "US"
+      },
+      "shipmentType": "FTL",
+      "carrierName": "XPO Logistics",
+      "trackingIds": [],
+      "boxCount": 48,
+      "estimatedBoxContentsFee": 0,
+      "deliveryWindow": {
+        "start": "2024-02-15T06:00:00Z",
+        "end": "2024-02-15T12:00:00Z"
+      },
+      "freightReadyDate": "2024-02-12T00:00:00Z",
+      "labelsPrepType": "AMAZON_LABEL_PREFERRED",
+      "areCasesRequired": true,
+      "totalUnits": 4800,
+      "totalSkus": 6,
+      "items": [
+        {
+          "sellerSku": "THROW-BLANKET-GRAY",
+          "fnSku": "X003ABC123",
+          "asin": "B0AABC1234",
+          "productName": "Cozy Throw Blanket 50x60 - Gray",
+          "quantityShipped": 800,
+          "quantityReceived": 0,
+          "quantityInCase": 16,
+          "prepDetailsList": ["Polybagging"]
+        },
+        {
+          "sellerSku": "THROW-BLANKET-NAVY",
+          "fnSku": "X003ABC124",
+          "asin": "B0AABC1235",
+          "productName": "Cozy Throw Blanket 50x60 - Navy",
+          "quantityShipped": 800,
+          "quantityReceived": 0,
+          "quantityInCase": 16,
+          "prepDetailsList": ["Polybagging"]
+        },
+        {
+          "sellerSku": "PILLOW-COVER-18",
+          "fnSku": "X003DEF456",
+          "asin": "B0ADEF5678",
+          "productName": "Decorative Pillow Cover 18x18 - Set of 2",
+          "quantityShipped": 1200,
+          "quantityReceived": 0,
+          "quantityInCase": 24,
+          "prepDetailsList": []
+        },
+        {
+          "sellerSku": "STORAGE-BIN-LARGE",
+          "fnSku": "X003GHI789",
+          "asin": "B0AGHI9012",
+          "productName": "Fabric Storage Bin Large - Beige",
+          "quantityShipped": 600,
+          "quantityReceived": 0,
+          "quantityInCase": 12,
+          "prepDetailsList": []
+        },
+        {
+          "sellerSku": "STORAGE-BIN-MED",
+          "fnSku": "X003GHI790",
+          "asin": "B0AGHI9013",
+          "productName": "Fabric Storage Bin Medium - Beige",
+          "quantityShipped": 800,
+          "quantityReceived": 0,
+          "quantityInCase": 16,
+          "prepDetailsList": []
+        },
+        {
+          "sellerSku": "DOOR-ORGANIZER",
+          "fnSku": "X003JKL012",
+          "asin": "B0AJKL3456",
+          "productName": "Over-Door Hanging Organizer - 6 Pocket",
+          "quantityShipped": 600,
+          "quantityReceived": 0,
+          "quantityInCase": 12,
+          "prepDetailsList": ["Labeling"]
+        }
+      ],
+      "linkedTransferId": "trf-004"
+    },
+    {
+      "shipmentId": "FBA17JKL3456",
+      "shipmentName": "Beauty Products Restock",
+      "inboundType": "FBA",
+      "status": "CLOSED",
+      "createdDate": "2024-01-05T09:00:00Z",
+      "lastUpdatedDate": "2024-01-12T16:00:00Z",
+      "destinationFulfillmentCenterId": "BFI4",
+      "destinationAddress": {
+        "name": "Amazon.com Services LLC",
+        "addressLine1": "20526 59th Pl S",
+        "city": "Kent",
+        "stateOrRegion": "WA",
+        "postalCode": "98032",
+        "countryCode": "US"
+      },
+      "shipmentType": "SP",
+      "carrierName": "FedEx",
+      "trackingIds": ["794644790138", "794644790139"],
+      "boxCount": 8,
+      "estimatedBoxContentsFee": 0,
+      "labelsPrepType": "SELLER_LABEL",
+      "areCasesRequired": false,
+      "totalUnits": 480,
+      "totalSkus": 4,
+      "items": [
+        {
+          "sellerSku": "LIP-BALM-VARIETY",
+          "fnSku": "X004ABC123",
+          "asin": "B0BABC1234",
+          "productName": "Organic Lip Balm Variety Pack - 6 Count",
+          "quantityShipped": 120,
+          "quantityReceived": 120,
+          "quantityInCase": 24,
+          "prepDetailsList": []
+        },
+        {
+          "sellerSku": "FACE-SERUM-VIT-C",
+          "fnSku": "X004DEF456",
+          "asin": "B0BDEF5678",
+          "productName": "Vitamin C Face Serum - 1oz",
+          "quantityShipped": 150,
+          "quantityReceived": 150,
+          "quantityInCase": 30,
+          "prepDetailsList": ["Bubble Wrap"]
+        },
+        {
+          "sellerSku": "HAND-CREAM-LAV",
+          "fnSku": "X004GHI789",
+          "asin": "B0BGHI9012",
+          "productName": "Lavender Hand Cream - 3oz",
+          "quantityShipped": 120,
+          "quantityReceived": 118,
+          "quantityInCase": 24,
+          "prepDetailsList": []
+        },
+        {
+          "sellerSku": "FACE-MASK-SHEET",
+          "fnSku": "X004JKL012",
+          "asin": "B0BJKL3456",
+          "productName": "Hydrating Sheet Mask - 10 Pack",
+          "quantityShipped": 90,
+          "quantityReceived": 90,
+          "quantityInCase": 18,
+          "prepDetailsList": []
+        }
+      ],
+      "linkedTransferId": "trf-001"
+    },
+    {
+      "shipmentId": "FBA17MNO7890",
+      "shipmentName": "Sports Equipment Q1",
+      "inboundType": "AWD",
+      "status": "WORKING",
+      "createdDate": "2024-02-10T16:00:00Z",
+      "lastUpdatedDate": "2024-02-10T16:30:00Z",
+      "destinationFulfillmentCenterId": "TPA2",
+      "destinationAddress": {
+        "name": "Amazon.com Services LLC",
+        "addressLine1": "3800 N Turkey Lake Rd",
+        "city": "Orlando",
+        "stateOrRegion": "FL",
+        "postalCode": "32819",
+        "countryCode": "US"
+      },
+      "shipmentType": "LTL",
+      "boxCount": 0,
+      "estimatedBoxContentsFee": 12.50,
+      "labelsPrepType": "SELLER_LABEL",
+      "areCasesRequired": true,
+      "totalUnits": 1500,
+      "totalSkus": 5,
+      "items": [
+        {
+          "sellerSku": "YOGA-MAT-6MM",
+          "fnSku": "X005ABC123",
+          "asin": "B0CABC1234",
+          "productName": "Premium Yoga Mat 6mm - Purple",
+          "quantityShipped": 300,
+          "quantityReceived": 0,
+          "quantityInCase": 10,
+          "prepDetailsList": ["Polybagging"]
+        },
+        {
+          "sellerSku": "RESIST-BAND-SET",
+          "fnSku": "X005DEF456",
+          "asin": "B0CDEF5678",
+          "productName": "Resistance Band Set - 5 Levels",
+          "quantityShipped": 400,
+          "quantityReceived": 0,
+          "quantityInCase": 20,
+          "prepDetailsList": []
+        },
+        {
+          "sellerSku": "FOAM-ROLLER-18",
+          "fnSku": "X005GHI789",
+          "asin": "B0CGHI9012",
+          "productName": "High-Density Foam Roller 18 inch",
+          "quantityShipped": 200,
+          "quantityReceived": 0,
+          "quantityInCase": 8,
+          "prepDetailsList": ["Polybagging"]
+        },
+        {
+          "sellerSku": "JUMP-ROPE-ADJ",
+          "fnSku": "X005JKL012",
+          "asin": "B0CJKL3456",
+          "productName": "Adjustable Speed Jump Rope",
+          "quantityShipped": 350,
+          "quantityReceived": 0,
+          "quantityInCase": 25,
+          "prepDetailsList": []
+        },
+        {
+          "sellerSku": "WATER-BOTTLE-32",
+          "fnSku": "X005MNO345",
+          "asin": "B0CMNO6789",
+          "productName": "Insulated Water Bottle 32oz - Black",
+          "quantityShipped": 250,
+          "quantityReceived": 0,
+          "quantityInCase": 10,
+          "prepDetailsList": ["Bubble Wrap"]
+        }
+      ]
+    }
+  ]
+}

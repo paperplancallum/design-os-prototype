@@ -471,3 +471,135 @@ The forecasting workbench output feeds into replenishment suggestions:
 3. Replenishment algorithm reads `dailyAverage` from forecast
 4. Days of stock calculated using forecast rates
 5. Suggestions generated with forecast-based quantities
+
+---
+
+## Account-Level Blackouts (Settings Integration)
+
+### Overview
+Manage blackout days at the account level that automatically apply to all products. This allows centralized management of company-wide events (holidays, peak seasons, system maintenance) without configuring each product individually.
+
+### Blackout Scopes
+Three levels of blackout inheritance:
+
+| Scope | Applies To | Use Case |
+|-------|-----------|----------|
+| **Account** | All products | Company holidays, marketplace events (Prime Day, Black Friday) |
+| **Product Group** | Products in the group | Category-specific events (seasonal products, clearance) |
+| **Product** | Single product | Product-specific anomalies |
+
+### Blackout Inheritance Resolution
+When generating forecasts, blackouts are resolved in priority order:
+1. **Product-level override** - If product has explicit include/exclude for a date, use that
+2. **Product Group blackouts** - Apply if product is in a group with blackouts
+3. **Account-level blackouts** - Apply to all products without overrides
+
+### User Flows
+
+#### Access Account Blackouts
+1. User clicks "Account Settings" or gear icon in Forecasts tab
+2. Slide-over panel opens with two tabs: "Blackout Days" and "Product Groups"
+
+#### Create Account-Wide Blackout
+1. User clicks "Add Blackout Day" button
+2. Selects scope: "Account-wide" (default) or "Product Group"
+3. Enters date or date range
+4. Selects reason: Marketplace Event, Company Holiday, System Outage, Seasonal Closure, External Event, Manual
+5. Selects action: Exclude from forecasts (default), Flag for review, Include as-is
+6. Optionally adds notes
+7. Clicks "Add Blackout"
+
+#### Manage Product Groups
+1. User switches to "Product Groups" tab
+2. Clicks "Add Product Group"
+3. Enters group name and optional description
+4. Selects products to include in group (checkbox list)
+5. Clicks "Create Group"
+6. Groups can then have blackouts assigned to them
+
+### UI Requirements
+
+#### Account Settings Panel (Slide-over)
+- Header with "Account Settings" title and close button
+- Tabs: "Blackout Days" | "Product Groups"
+- Add button with dashed border pattern
+
+#### Blackout Days Tab
+- "Account-wide Blackouts" section with blue dot indicator
+- "Product Group Blackouts" section with purple dot indicator
+- Each blackout shows: date range, reason, action, edit/delete buttons
+- Collapsible groups showing blackout count
+
+#### Product Groups Tab
+- "Add Product Group" button
+- List of groups with:
+  - Group name and colored indicator
+  - Product count
+  - Blackout count badge
+  - Edit/Delete buttons
+  - Preview of first 3 product names
+
+### Inherited Blackout Banner
+When viewing a product's forecast in the workbench, show a banner if account or group blackouts apply:
+- Banner shows count of inherited blackouts
+- "View Details" link opens Account Settings panel
+- Option to override inherited blackouts at product level
+
+---
+
+## PO Timeline Visualization (Simplified)
+
+### Overview
+Simplified timeline component focusing on the key decision metric: "Will I stock out before this order arrives?" Shows a single timeline with the stockout gap as the hero metric, plus top 3 reasoning items.
+
+### Key Metric: Stockout Gap
+The primary decision metric displayed prominently in a color-coded banner:
+- **Gap Positive (Red)**: "WILL STOCK OUT 53 DAYS BEFORE ARRIVAL" - Order will NOT arrive in time
+- **Gap Negative (Green)**: "ARRIVES 5 DAYS BEFORE STOCKOUT" - Order will arrive in time
+- **No Stockout (Green)**: "NO STOCKOUT PROJECTED" - Healthy stock levels
+
+Banner shows: Stockout date | Arrival date | Gap in days
+
+### Single Timeline
+Replaces the Phase I/II breakdown with a single journey view:
+- **Order node** (left): Order date, supplier name
+- **Timeline line** (center): Total days + shipping method (e.g., "70 days via Sea")
+- **Arrival node** (right): Arrival date, destination location
+
+Sub-detail shows: "(45d production + 25d shipping)"
+
+### Top 3 Reasoning Items
+Filtered from 6+ items to show only the most relevant:
+
+Priority order:
+1. **Stockout warnings** - Messages about stockout or lead time urgency
+2. **Safety stock warnings** - Current stock vs safety threshold
+3. **Key calculations** - Lead time, coverage days
+
+Each item displays with type-specific styling:
+- Warning (amber background, triangle icon)
+- Calculation (slate background, calculator icon)
+- Info (indigo background, info icon)
+
+### Simplified Stock Projection
+Compact bar showing:
+- Current stock → Projected on arrival (with color-coded status)
+- Visual bar with projected fill and safety threshold marker
+- Legend: 0 | Safety threshold | Max scale
+
+### UI Requirements
+
+#### Desktop Layout
+- Horizontal timeline with two nodes and connecting line
+- Duration and method displayed above the line
+- Production/shipping breakdown below the line
+
+#### Mobile Layout
+- Vertical compact layout with left border connection
+- Order and arrival as stacked cards
+- Duration info inline
+
+#### Color Coding
+- **Critical (red)**: Will stock out before arrival
+- **Warning (amber)**: Arrives less than 7 days before stockout
+- **Healthy (green)**: Arrives well before stockout
